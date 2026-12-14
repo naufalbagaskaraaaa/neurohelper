@@ -31,7 +31,7 @@ Proyek ini dirancang khusus untuk membantu mahasiswa dengan _Attention Deficit H
   - _Mode Disleksia:_ Mengubah font menjadi ramah disleksia dengan 3 level kustomisasi spasi.
   - _Mode ADHD:_ Menyesuaikan UI menjadi bebas distraksi.
 
-## 🛠️ Teknologi yang Digunakan
+## Teknologi yang Digunakan
 
 - **Frontend:** HTML5, Tailwind CSS, Vanilla JavaScript.
 - **Backend & Database:** Supabase.
