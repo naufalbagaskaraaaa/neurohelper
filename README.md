@@ -17,12 +17,12 @@
 
 **NeuroHelper** adalah sebuah _Minimum Viable Product_ (MVP) berbasis web yang dikembangkan untuk memenuhi Ujian Akhir Semester (UAS) mata kuliah **Design Thinking**.
 
-Proyek ini dirancang khusus untuk membantu mahasiswa dengan _Attention Deficit Hyperactivity Disorder_ (ADHD) dalam mengelola tugas akademik. Pengguna ADHD seringkali merasa kewalahan (_overwhelmed_) saat menghadapi tugas besar, mudah terdistraksi, dan kesulitan memecah tugas kompleks menjadi langkah-langkah kecil. NeuroHelper hadir dengan pendekatan _Human-Centered Design_ untuk menyelesaikan masalah tersebut.
+Proyek ini dirancang khusus untuk membantu mahasiswa dengan _Attention Deficit Hyperactivity Disorder_ (ADHD) dalam mengelola tugas akademik. Pengguna ADHD seringkali merasa kewalahan saat menghadapi tugas besar, mudah terdistraksi, dan kesulitan memecah tugas kompleks menjadi langkah-langkah kecil. NeuroHelper hadir dengan pendekatan _Human-Centered Design_ untuk menyelesaikan masalah tersebut.
 
 ## ✨ Fitur Utama
 
 - **🔐 Autentikasi Pengguna:** Sistem Login dan Register yang aman menggunakan Supabase Auth.
-- **📊 LMS Dashboard:** Timeline tugas dan kalender dinamis yang menandai tanggal _deadline_ (mirip dengan _Learning Management System_ kampus).
+- **📊 LMS Dashboard:** Timeline tugas dan kalender dinamis yang menandai tanggal _deadline_ (mirip dengan _Learning Management System_ di kampus).
 - **🎯 Mode ADHD (Fokus):** Tampilan khusus yang meminimalisir distraksi, menyoroti satu mikro-tugas dalam satu waktu, dan dilengkapi dengan indikator progres visual.
 - **🤖 AI Task Breakdown (Simulasi):** Memecah tugas besar menjadi langkah-langkah kecil (sub-tugas) agar tidak terasa berat.
 - **⏱️ Custom Time-Boxing Timer:** Fitur Timer Fokus (Pomodoro) dan Timer Istirahat dengan durasi yang bisa disesuaikan (10m, 15m, 25m, 45m).
@@ -38,13 +38,7 @@ Proyek ini dirancang khusus untuk membantu mahasiswa dengan _Attention Deficit H
 - **UI/UX Design:** Figma.
 - **Hosting:** Vercel.
 
-## 🚀 Tautan Penting
-
-- **Live Demo (Vercel):** [_(Masukkan link Vercel kamu di sini)_](#)
-- **Domain Kustom:** [_(Masukkan link domain .app/.tech kamu di sini)_](#)
-- **Video Presentasi UAS:** [_(Masukkan link Google Drive video kamu di sini)_](#)
-
-## 💻 Cara Menjalankan Secara Lokal
+## 💻 Cara Menjalankan di Lokal
 
 1. _Clone_ repositori ini:
    ```bash
