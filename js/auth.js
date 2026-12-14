@@ -1,6 +1,3 @@
-
-
-
 const SUPABASE_URL = "https://pnvrlmchkhkymxmpxqac.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable__S5YPgh-lZlC4vN52wPWIQ_965A595u";
 

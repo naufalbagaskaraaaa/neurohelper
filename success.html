@@ -19,19 +19,16 @@
     </style>
   </head>
   <body class="min-h-screen flex items-center justify-center p-6">
-    
     <div
       class="bg-white max-w-md w-full rounded-3xl shadow-xl border border-slate-200 overflow-hidden"
     >
       <div class="p-8 flex flex-col items-center text-center">
-        
         <div
           class="w-24 h-24 bg-cyan-400 rounded-full flex items-center justify-center text-white text-5xl shadow-lg mb-6"
         >
           ✔
         </div>
 
-        
         <h1 class="text-2xl font-extrabold text-slate-800 mb-2">
           Kerja bagus, <span id="userName">Memuat...</span>!
         </h1>
@@ -40,7 +37,6 @@
           <span id="completedStepText">Memuat progres...</span>
         </p>
 
-        
         <div class="w-full bg-slate-100 rounded-full h-3 mb-2">
           <div
             id="progressBar"
@@ -58,7 +54,6 @@
           <span id="progressPercent">—</span>
         </div>
 
-        
         <div
           class="w-full bg-slate-50 rounded-xl p-4 text-left border border-slate-200 mb-4"
         >
@@ -74,7 +69,6 @@
           </p>
         </div>
 
-        
         <div class="w-full text-left mb-8 px-2">
           <p class="text-sm font-semibold text-slate-700">
             Berikutnya:
@@ -84,7 +78,11 @@
             Memuat informasi tugas...
           </p>
         </div>
-        <p id="successError" role="status" class="hidden w-full text-sm text-red-600"></p>
+        <p
+          id="successError"
+          role="status"
+          class="hidden w-full text-sm text-red-600"
+        ></p>
 
         <div class="w-full space-y-4 text-left">
           <section
@@ -202,7 +200,6 @@
           </section>
         </div>
 
-        
         <a
           href="dashboard.html"
           class="mt-6 text-sm text-slate-400 hover:text-slate-600 underline underline-offset-4"
