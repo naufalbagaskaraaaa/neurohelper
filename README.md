@@ -1,6 +1,6 @@
 <div align="center">
   
-# 🧠 NeuroHelper
+# NeuroHelper
 ### Sistem Manajemen Tugas Adaptif untuk Optimalisasi Produktivitas Mahasiswa dengan ADHD
 
 [![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/HTML)
@@ -13,28 +13,28 @@
 
 ---
 
-## 📖 Tentang Proyek
+## Tentang Proyek
 
 **NeuroHelper** adalah sebuah _Minimum Viable Product_ (MVP) berbasis web yang dikembangkan untuk memenuhi Ujian Akhir Semester (UAS) mata kuliah **Design Thinking**.
 
 Proyek ini dirancang khusus untuk membantu mahasiswa dengan _Attention Deficit Hyperactivity Disorder_ (ADHD) dalam mengelola tugas akademik. Pengguna ADHD seringkali merasa kewalahan saat menghadapi tugas besar, mudah terdistraksi, dan kesulitan memecah tugas kompleks menjadi langkah-langkah kecil. NeuroHelper hadir dengan pendekatan _Human-Centered Design_ untuk menyelesaikan masalah tersebut.
 
-## ✨ Fitur Utama
+## Fitur Utama
 
-- **🔐 Autentikasi Pengguna:** Sistem Login dan Register yang aman menggunakan Supabase Auth.
-- **📊 LMS Dashboard:** Timeline tugas dan kalender dinamis yang menandai tanggal _deadline_ (mirip dengan _Learning Management System_ di kampus).
-- **🎯 Mode ADHD (Fokus):** Tampilan khusus yang meminimalisir distraksi, menyoroti satu mikro-tugas dalam satu waktu, dan dilengkapi dengan indikator progres visual.
-- **🤖 AI Task Breakdown (Simulasi):** Memecah tugas besar menjadi langkah-langkah kecil (sub-tugas) agar tidak terasa berat.
-- **⏱️ Custom Time-Boxing Timer:** Fitur Timer Fokus (Pomodoro) dan Timer Istirahat dengan durasi yang bisa disesuaikan (10m, 15m, 25m, 45m).
-- **♻️ Reschedule (Penjadwalan Ulang):** Fitur empatik yang memungkinkan pengguna menjadwalkan ulang tugas (H-1 s/d H-4) tanpa rasa bersalah jika gagal menyelesaikan sesi fokus.
-- **♿ Menu Aksesibilitas:**
+- **Autentikasi Pengguna:** Sistem Login dan Register yang aman menggunakan Supabase Auth.
+- **LMS Dashboard:** Timeline tugas dan kalender dinamis yang menandai tanggal _deadline_ , mirip dengan _Learning Management System_ di kampus kampus.
+- **Mode ADHD:** Tampilan khusus yang meminimalisir distraksi, menyoroti satu mikro-tugas dalam satu waktu, dan dilengkapi dengan indikator progres visual.
+- **AI Task Breakdown (Tahap Simulasi):** Memecah tugas besar menjadi langkah-langkah kecil (sub-tugas) agar tidak terasa berat.
+- **Custom Time-Boxing Timer:** Fitur Timer Fokus (Pomodoro) dan Timer Istirahat dengan durasi yang bisa disesuaikan
+- **Reschedule / Penjadwalan Ulang:** Fitur empatik yang memungkinkan pengguna menjadwalkan ulang tugas tanpa rasa bersalah jika gagal menyelesaikan sesi fokus.
+- **Menu Aksesibilitas:**
   - _Mode Disleksia:_ Mengubah font menjadi ramah disleksia dengan 3 level kustomisasi spasi.
   - _Mode ADHD:_ Menyesuaikan UI menjadi bebas distraksi.
 
 ## 🛠️ Teknologi yang Digunakan
 
-- **Frontend:** HTML5, Tailwind CSS (via CDN), Vanilla JavaScript.
-- **Backend & Database:** Supabase (PostgreSQL, Authentication, Row Level Security).
+- **Frontend:** HTML5, Tailwind CSS, Vanilla JavaScript.
+- **Backend & Database:** Supabase.
 - **UI/UX Design:** Figma.
 - **Hosting:** Vercel.
 
