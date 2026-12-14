@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jadwalkan Ulang - NeuroHelper</title>
+    <script src="js/ui.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #e2e8f0;
+      }
+      .timer-text {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col items-center py-10 px-4">
+    <p class="text-sm text-slate-500 mb-6">
+      Halo, <span data-user-name>Memuat...</span>
+    </p>
+    <!-- Circular Timer (Ringkasan) -->
+    <div class="relative w-32 h-32 flex items-center justify-center mb-6">
+      <svg
+        class="w-full h-full transform -rotate-90 absolute inset-0"
+        viewBox="0 0 100 100"
+      >
+        <circle
+          cx="50"
+          cy="50"
+          r="45"
+          fill="none"
+          stroke="#f1f5f9"
+          stroke-width="8"
+        ></circle>
+        <!-- Progress waktu fokus yang benar-benar telah dijalani -->
+        <circle
+          id="progressCircle"
+          cx="50"
+          cy="50"
+          r="45"
+          fill="none"
+          stroke="#06b6d4"
+          stroke-width="8"
+          stroke-dasharray="282.743"
+          stroke-dashoffset="282.743"
+          stroke-linecap="round"
+        ></circle>
+      </svg>
+      <div class="flex flex-col items-center justify-center z-10 text-center">
+        <h1
+          id="focusTimeRecorded"
+          class="timer-text text-2xl font-extrabold text-slate-800"
+        >
+          00:00
+        </h1>
+        <p
+          class="text-[9px] font-bold text-slate-500 uppercase tracking-tighter"
+        >
+          waktu fokus tercatat
+        </p>
+      </div>
+    </div>
+
+    <!-- Header Text -->
+    <h2 class="text-3xl font-extrabold text-slate-800 mb-2">
+      Tidak apa-apa, kamu sudah mulai.
+    </h2>
+    <p class="text-slate-500 text-base mb-8">
+      Sesi fokus telah dihentikan. Pilih waktu yang nyaman untuk melanjutkan.
+    </p>
+
+    <!-- Card Jadwal -->
+    <div
+      class="bg-white w-full max-w-lg rounded-2xl shadow-sm border border-slate-200 p-6 mb-6"
+    >
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-bold text-slate-800">Pilih waktu berikutnya</h3>
+        <span
+          class="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full"
+          >Pilih waktu berikutnya</span
+        >
+      </div>
+
+      <div id="taskSelectorContainer" class="mb-4">
+        <label
+          for="taskIdSelect"
+          class="block text-sm font-medium text-slate-700 mb-2"
+        >
+          Tugas yang dijadwalkan ulang
+        </label>
+        <select
+          id="taskIdSelect"
+          disabled
+          class="w-full border border-slate-300 rounded-lg p-3 text-sm"
+        >
+          <option value="">Pilih tugas</option>
+        </select>
+      </div>
+
+      <div id="scheduleOptionsContainer" class="space-y-3">
+        <p class="text-sm text-slate-500">
+          Pilih tugas untuk melihat opsi jadwal.
+        </p>
+      </div>
+    </div>
+
+    <!-- Deadline Info -->
+    <p class="text-sm text-slate-500 flex items-center gap-2 mb-4">
+      <span>🔒</span> Waktu pilihan akan menjadi deadline baru tugas.
+    </p>
+    <p id="scheduleStatus" role="status" class="hidden text-sm mb-6 max-w-lg w-full"></p>
+
+    <!-- Action Buttons -->
+    <div class="w-full max-w-lg flex flex-col gap-4">
+      <label
+        for="customTime"
+        class="flex flex-col gap-2 text-sm font-medium text-slate-700"
+      >
+        Jam penjadwalan
+        <input
+          id="customTime"
+          type="time"
+          value="19:00"
+          class="w-full border border-slate-300 rounded-lg p-3 text-sm"
+        />
+      </label>
+      <button
+        id="saveScheduleButton"
+        type="button"
+        disabled
+        onclick="saveSchedule()"
+        class="w-full bg-[#1e3a8a] text-white font-bold py-3.5 rounded-xl hover:bg-blue-900 transition shadow-md flex items-center justify-center gap-2"
+      >
+        <span>📅</span>
+        <span id="saveScheduleButtonLabel">Jadwalkan ulang</span>
+      </button>
+
+      <button
+        onclick="window.location.href = 'dashboard.html'"
+        class="text-slate-500 font-medium hover:text-slate-700 transition"
+      >
+        Nanti saja
+      </button>
+    </div>
+
+    <a
+      href="dashboard.html"
+      class="mt-12 text-sm text-slate-400 hover:text-slate-600 flex items-center gap-2"
+    >
+      ← Kembali ke Dashboard
+    </a>
+    <script src="js/accessibility.js"></script>
+    <script src="js/user-profile.js"></script>
+    <script src="js/reschedule.js"></script>
+  </body>
+</html>

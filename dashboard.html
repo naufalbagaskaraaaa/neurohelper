@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - NeuroHelper</title>
+    <script src="js/ui.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+    <!-- HEADER (Mirip PDF) -->
+    <header
+      class="bg-white border-b border-slate-200 px-6 py-3 flex justify-between items-center sticky top-0 z-10"
+    >
+      <div class="flex items-center gap-4">
+        <!-- Placeholder Logo UNAIR & Kampus Merdeka -->
+        <div class="flex items-center gap-2">
+          <div
+            class="w-10 h-10 bg-blue-800 rounded-full flex items-center justify-center text-white font-bold text-xs"
+          >
+            UNERRR
+          </div>
+          <span class="font-bold text-slate-700 hidden md:block"
+            >Kampus Merdeka</span
+          >
+        </div>
+      </div>
+      <div class="flex items-center gap-4 text-slate-500">
+        <button class="hover:text-blue-600">🔔</button>
+        <button class="hover:text-blue-600">✉️</button>
+        <div class="flex items-center gap-2 border-l pl-4 border-slate-300">
+          <div
+            class="w-8 h-8 bg-slate-200 rounded-full flex items-center justify-center font-bold text-xs"
+          >
+            4N
+          </div>
+          <span
+            id="userNameDisplay"
+            data-user-name
+            class="text-sm font-medium"
+            >Memuat...</span
+          >
+        </div>
+        <button id="logoutBtn" class="text-sm text-red-500 hover:underline">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main
+      id="normalView"
+      class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 flex-grow w-full"
+    >
+      <!-- KOLOM KIRI: TIMELINE -->
+      <div class="lg:col-span-2 space-y-4">
+        <div class="flex justify-between items-end mb-4">
+          <div>
+            <h1 class="text-2xl font-bold text-slate-800">Dashboard</h1>
+            <h2 class="text-lg text-slate-600">Timeline</h2>
+          </div>
+        </div>
+
+        <div
+          class="bg-white p-3 rounded-lg border border-slate-200 flex justify-between items-center text-sm text-slate-600 mb-4"
+        >
+          <span>Tugas aktif</span>
+          <span>Diurutkan berdasarkan deadline</span>
+        </div>
+
+        <!-- List Tugas -->
+        <div id="taskList" class="space-y-4">
+          <!-- Data dari database akan muncul di sini -->
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN: CALENDAR -->
+      <div class="space-y-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold text-slate-800">Calendar</h2>
+            <span class="text-sm text-slate-500">All courses</span>
+          </div>
+          <div
+            id="calendarMonthTitle"
+            class="text-center font-medium text-slate-700 mb-2"
+          >
+            Memuat kalender...
+          </div>
+          <div
+            class="grid grid-cols-7 gap-1 text-center text-xs text-slate-600 mb-1"
+          >
+            <div class="font-bold text-slate-400">Sen</div>
+            <div class="font-bold text-slate-400">Sel</div>
+            <div class="font-bold text-slate-400">Rab</div>
+            <div class="font-bold text-slate-400">Kam</div>
+            <div class="font-bold text-slate-400">Jum</div>
+            <div class="font-bold text-slate-400">Sab</div>
+            <div class="font-bold text-slate-400">Min</div>
+          </div>
+          <div
+            id="calendarDays"
+            class="grid grid-cols-7 gap-1 text-center text-xs text-slate-600"
+            aria-label="Tanggal kalender"
+          ></div>
+        </div>
+      </div>
+    </main>
+
+    <main id="adhdView" class="hidden max-w-7xl mx-auto p-6 flex-grow w-full">
+      <section
+        id="allTasksCompleteState"
+        class="hidden w-full bg-white rounded-3xl p-10 border border-emerald-200 shadow-sm text-center"
+        aria-live="polite"
+      >
+        <div class="text-5xl mb-4" aria-hidden="true">🎉</div>
+        <h2 class="text-2xl font-extrabold text-slate-800 mb-2">
+          Semua Tugas Selesai!
+        </h2>
+        <p class="text-slate-600 mb-6">
+          Semua langkah kecil sudah tercatat selesai. Kerja bagus!
+        </p>
+        <button
+          type="button"
+          onclick="toggleAdhdMode()"
+          class="bg-slate-800 text-white px-6 py-3 rounded-xl font-bold hover:bg-slate-700 transition"
+        >
+          Kembali ke Dashboard
+        </button>
+      </section>
+
+      <div id="adhdDashboardContent" class="w-full">
+      <div class="mb-8">
+        <p class="text-sm font-bold text-slate-400 uppercase tracking-widest mb-1">
+          Dashboard
+        </p>
+        <h1 class="text-3xl font-extrabold text-slate-800 flex items-center gap-2">
+          Mode Fokus Tenang <span class="text-blue-500 text-xl">🌿</span>
+        </h1>
+        <p class="text-slate-500 mt-2">
+          Ruang belajar yang ramah dan bebas distraksi untuk Anda.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2 space-y-6">
+          <div
+            class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm relative overflow-hidden"
+          >
+            <div
+              class="absolute top-0 right-0 bg-blue-100 text-blue-700 text-xs font-bold px-4 py-2 rounded-bl-xl"
+            >
+              Suara Putih: Mati
+            </div>
+            <h2 class="text-sm font-bold text-blue-600 mb-2 uppercase tracking-wide">
+              Fokus Hari Ini
+            </h2>
+            <h3 class="text-2xl font-bold text-slate-800 mb-2">
+              Halo, <span class="userName" data-user-name>Memuat...</span>. Satu langkah kecil dulu.
+            </h3>
+            <p class="text-slate-500 mb-6">
+              Tak perlu memikirkan seluruh tugas sekaligus. Cukup mulai yang ada
+              di hadapanmu.
+            </p>
+
+            <div
+              class="bg-slate-50 rounded-2xl p-6 border border-slate-200 mb-6 flex gap-4 items-start"
+            >
+              <button
+                id="completeFocusSubtaskBtn"
+                type="button"
+                aria-label="Tandai subtugas fokus selesai"
+                class="mt-1 w-6 h-6 rounded-full border-2 border-blue-500 flex-shrink-0 hover:bg-blue-100 disabled:opacity-40"
+              ></button>
+              <div>
+                <p id="focusStepTitle" class="font-bold text-slate-800 text-lg">
+                  Memuat langkah fokus...
+                </p>
+                <p id="focusTaskContext" class="text-sm text-slate-500 mt-1">
+                  Memuat tugas...
+                </p>
+                <a
+                  id="focusDetailLink"
+                  href="dashboard.html"
+                  class="inline-block text-sm font-bold text-blue-600 hover:underline mt-2"
+                >
+                  Lihat detail tugas
+                </a>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4">
+              <label
+                for="focusDuration"
+                class="flex flex-col gap-1 text-xs font-semibold text-slate-600"
+              >
+                Durasi fokus
+                <select
+                  id="focusDuration"
+                  class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800"
+                >
+                  <option value="10">10 menit</option>
+                  <option value="15">15 menit</option>
+                  <option value="25" selected>25 menit (Default)</option>
+                  <option value="45">45 menit</option>
+                </select>
+              </label>
+              <button
+                id="focusTimerBtn"
+                onclick="startTimer()"
+                class="bg-slate-800 text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 hover:bg-slate-700 transition"
+              >
+                <span class="text-xl">▶</span> Mulai Fokus
+              </button>
+              <button
+                type="button"
+                onclick="window.location.href='reschedule.html'"
+                class="bg-slate-100 text-slate-600 px-6 py-3 rounded-xl font-bold hover:bg-slate-200 transition"
+              >
+                Nanti saja
+              </button>
+              <div class="ml-auto flex gap-2">
+                <span
+                  class="text-xs border border-slate-300 rounded-full px-3 py-1 text-slate-500"
+                  >Target awal</span
+                >
+                <span
+                  class="text-xs border border-slate-300 rounded-full px-3 py-1 text-slate-500"
+                  >Santai saja</span
+                >
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3
+              id="upcomingTasksHeading"
+              class="font-bold text-slate-800 mb-4 flex items-center gap-2"
+            >
+              <span class="bg-slate-200 p-1 rounded text-sm">📅</span>
+              <span id="upcomingTasksHeadingText">Memuat tugas terdekat...</span>
+            </h3>
+            <div id="upcomingTasksList" class="space-y-3" aria-live="polite">
+              <p class="text-sm text-slate-500">Memuat daftar tugas...</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-6">
+          <div
+            class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm flex flex-col items-center text-center"
+          >
+            <div
+              class="relative w-32 h-32 flex items-center justify-center mb-4"
+            >
+              <svg
+                class="w-full h-full transform -rotate-90"
+                viewBox="0 0 100 100"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="45"
+                  fill="none"
+                  stroke="#f1f5f9"
+                  stroke-width="10"
+                ></circle>
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="45"
+                  fill="none"
+                  stroke="#0ea5e9"
+                  stroke-width="10"
+                  stroke-dasharray="282"
+                  stroke-dashoffset="282"
+                  id="adhdProgressCircle"
+                ></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="adhdProgressCount" class="text-3xl font-bold text-slate-800">—</span>
+                <span class="text-xs font-bold text-slate-400">SELESAI</span>
+              </div>
+            </div>
+            <h3 class="font-bold text-slate-800 mb-1">Progres Minggu Ini</h3>
+            <p id="adhdProgressText" class="text-xs text-slate-500 mb-4">
+              Memuat progres subtugas...
+            </p>
+            <p class="text-sm text-slate-600 italic bg-blue-50 p-4 rounded-xl">
+              "Kemajuanmu sudah bagus. Tidak apa-apa jika ada yang tertunda.
+              Setiap ritme belajar itu berharga."
+            </p>
+          </div>
+          <div class="text-center p-4">
+            <p class="text-sm font-medium text-slate-500 italic">
+              "Satu fokus pada satu waktu. Nafas perlahan, Anda memegang
+              kendali."
+            </p>
+          </div>
+        </div>
+      </div>
+      </div>
+    </main>
+
+    <footer class="bg-slate-800 text-slate-400 text-center py-4 text-sm mt-auto">
+      &copy; 2026 NeuroHelper - Proyek Design Thinking UNAIR
+    </footer>
+
+    <!-- Panggil file JS -->
+    <script src="js/dashboard.js"></script>
+  <!-- TOMBOL TIMER FOKUS (FAB) -->
+  <button
+    id="fabTimer"
+    onclick="startTimer()"
+    class="hidden fixed bottom-24 right-6 bg-indigo-600 text-white p-4 rounded-full shadow-2xl hover:bg-indigo-700 hover:scale-105 transition-all z-40 flex items-center justify-center"
+    title="Mulai Timer Fokus"
+  >
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      class="h-8 w-8"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+      />
+    </svg>
+  </button>
+
+  <!-- TOMBOL AKSESIBILITAS (FAB) -->
+  <button
+    id="fabAccess"
+    class="fixed bottom-6 right-6 bg-blue-600 text-white p-4 rounded-full shadow-2xl hover:bg-blue-700 hover:scale-105 transition-all z-50 flex items-center justify-center"
+    title="Menu Aksesibilitas"
+  >
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      class="h-8 w-8"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+      />
+    </svg>
+  </button>
+
+  <!-- OVERLAY GELAP (Background saat menu terbuka) -->
+  <div
+    id="accessOverlay"
+    class="fixed inset-0 bg-black/50 hidden z-50 transition-opacity"
+  ></div>
+
+  <!-- SIDEBAR MENU AKSESIBILITAS (Geser dari kiri) -->
+  <div
+    id="accessSidebar"
+    class="fixed top-0 right-0 h-full w-80 bg-[#2B3A67] text-white shadow-2xl transform translate-x-full transition-transform duration-300 z-50 flex flex-col"
+  >
+    <div
+      class="p-6 border-b border-blue-900/50 flex justify-between items-center"
+    >
+      <h2 class="font-bold text-xl text-white flex items-center gap-2">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="h-5 w-5 text-blue-600"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+          />
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+          />
+        </svg>
+        Aksesibilitas
+      </h2>
+      <button
+        id="closeAccess"
+        class="text-blue-200 hover:text-white bg-blue-900/50 w-8 h-8 rounded-full flex items-center justify-center transition"
+      >
+        &times;
+      </button>
+    </div>
+
+    <div class="p-6 space-y-4 flex-grow overflow-y-auto">
+      <button
+        onclick="cycleDyslexiaMode()"
+        id="btnDyslexia"
+        class="w-full bg-white/10 hover:bg-white/20 border border-white/20 p-4 rounded-xl text-left flex items-center gap-4 transition group relative"
+      >
+        <span class="text-2xl font-serif font-bold text-yellow-300">Df</span>
+        <div>
+          <h3 class="font-bold text-white">Ramah Disleksia</h3>
+          <p id="dyslexiaLevelText" class="text-xs text-blue-200">
+            Default (Mati)
+          </p>
+        </div>
+      </button>
+
+      <button
+        onclick="toggleAdhdMode()"
+        id="btnAdhd"
+        class="w-full bg-white/10 hover:bg-white/20 border border-white/20 p-4 rounded-xl text-left flex items-center gap-4 transition group"
+      >
+        <span class="text-2xl">🎯</span>
+        <div>
+          <h3 class="font-bold text-white">Mode ADHD</h3>
+          <p class="text-xs text-blue-200">Minim distraksi &amp; fokus tinggi</p>
+        </div>
+      </button>
+
+      <button
+        onclick="resetAccessibility()"
+        class="w-full mt-8 text-sm text-blue-300 hover:text-white underline decoration-blue-300 underline-offset-4"
+      >
+        Atur Ulang Semua Pengaturan
+      </button>
+    </div>
+  </div>
+  <!-- Panggil skrip aksesibilitas -->
+  <script src="js/accessibility.js"></script>
+  <script src="js/user-profile.js"></script>
+  </body>
+</html>

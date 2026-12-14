@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kerja Bagus! - NeuroHelper</title>
+    <script src="js/ui.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f8fafc;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex items-center justify-center p-6">
+    <!-- Card Container -->
+    <div
+      class="bg-white max-w-md w-full rounded-3xl shadow-xl border border-slate-200 overflow-hidden"
+    >
+      <div class="p-8 flex flex-col items-center text-center">
+        <!-- Icon Centang Besar -->
+        <div
+          class="w-24 h-24 bg-cyan-400 rounded-full flex items-center justify-center text-white text-5xl shadow-lg mb-6"
+        >
+          ✔
+        </div>
+
+        <!-- Teks Apresiasi -->
+        <h1 class="text-2xl font-extrabold text-slate-800 mb-2">
+          Kerja bagus, <span id="userName">Memuat...</span>!
+        </h1>
+        <p class="text-slate-500 text-sm mb-8">
+          <span id="successMessage">Memuat progres...</span><br />
+          <span id="completedStepText">Memuat progres...</span>
+        </p>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-100 rounded-full h-3 mb-2">
+          <div
+            id="progressBar"
+            class="bg-cyan-400 h-3 rounded-full transition-all duration-1000"
+            style="width: 0%"
+          ></div>
+        </div>
+        <div
+          class="flex justify-between w-full text-xs font-bold text-slate-500 mb-8"
+        >
+          <span
+            >Langkah-langkah kecil:
+            <span id="progressText">Memuat...</span></span
+          >
+          <span id="progressPercent">—</span>
+        </div>
+
+        <!-- Detail Tugas -->
+        <div
+          class="w-full bg-slate-50 rounded-xl p-4 text-left border border-slate-200 mb-4"
+        >
+          <p class="font-bold text-slate-800 text-sm">
+            <span id="completedStepLabel">Langkah selesai</span>:
+            <span id="completedTaskTitle">Memuat langkah...</span>
+          </p>
+          <p
+            id="completedStatusText"
+            class="text-xs text-green-600 font-semibold mt-1"
+          >
+            Memuat status...
+          </p>
+        </div>
+
+        <!-- Berikutnya -->
+        <div class="w-full text-left mb-8 px-2">
+          <p class="text-sm font-semibold text-slate-700">
+            Berikutnya:
+            <span id="nextTaskTitle">Memuat langkah berikutnya...</span>
+          </p>
+          <p id="nextTaskDetails" class="text-xs text-slate-500 mt-1">
+            Memuat informasi tugas...
+          </p>
+        </div>
+        <p id="successError" role="status" class="hidden w-full text-sm text-red-600"></p>
+
+        <div class="w-full space-y-4 text-left">
+          <section
+            class="rounded-2xl border border-emerald-100 bg-emerald-50 p-5"
+          >
+            <h2 class="text-lg font-bold text-slate-800">
+              Butuh rehat sejenak?
+            </h2>
+            <p class="mt-1 text-sm text-slate-600">
+              Pilih waktu istirahat yang nyaman sebelum kembali fokus.
+            </p>
+            <div
+              id="breakDurationOptions"
+              role="group"
+              aria-label="Pilih durasi istirahat"
+              class="mt-4 flex flex-wrap gap-2"
+            >
+              <button
+                type="button"
+                data-break-duration="5"
+                aria-pressed="true"
+                class="rounded-full border border-emerald-600 bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition"
+              >
+                5m
+              </button>
+              <button
+                type="button"
+                data-break-duration="10"
+                aria-pressed="false"
+                class="rounded-full border border-transparent bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-emerald-100"
+              >
+                10m
+              </button>
+              <button
+                type="button"
+                data-break-duration="15"
+                aria-pressed="false"
+                class="rounded-full border border-transparent bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-emerald-100"
+              >
+                15m
+              </button>
+              <button
+                type="button"
+                data-break-duration="30"
+                aria-pressed="false"
+                class="rounded-full border border-transparent bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-emerald-100"
+              >
+                30m
+              </button>
+            </div>
+            <button
+              type="button"
+              onclick="startBreakTimer()"
+              class="mt-4 w-full rounded-xl bg-emerald-600 py-3 font-bold text-white transition hover:bg-emerald-700"
+            >
+              Mulai Istirahat
+            </button>
+          </section>
+
+          <section class="rounded-2xl border border-blue-100 bg-blue-50 p-5">
+            <h2 class="text-lg font-bold text-slate-800">
+              Siap untuk langkah berikutnya?
+            </h2>
+            <p class="mt-1 text-sm text-slate-600">
+              Atur durasi fokus untuk langkah selanjutnya.
+            </p>
+            <div
+              id="nextFocusDurationOptions"
+              role="group"
+              aria-label="Pilih durasi fokus"
+              class="mt-4 flex flex-wrap gap-2"
+            >
+              <button
+                type="button"
+                data-focus-duration="10"
+                aria-pressed="false"
+                class="rounded-full border border-transparent bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-blue-100"
+              >
+                10m
+              </button>
+              <button
+                type="button"
+                data-focus-duration="15"
+                aria-pressed="false"
+                class="rounded-full border border-transparent bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-blue-100"
+              >
+                15m
+              </button>
+              <button
+                type="button"
+                data-focus-duration="25"
+                aria-pressed="true"
+                class="rounded-full border border-blue-600 bg-blue-600 px-4 py-2 text-sm font-bold text-white transition"
+              >
+                25m
+              </button>
+              <button
+                type="button"
+                data-focus-duration="45"
+                aria-pressed="false"
+                class="rounded-full border border-transparent bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-blue-100"
+              >
+                45m
+              </button>
+            </div>
+            <button
+              id="nextStepButton"
+              type="button"
+              onclick="goToNextStep()"
+              disabled
+              class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1e3a8a] py-3 font-bold text-white shadow-md transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Lanjut ke <span id="nextStepLabel">Langkah berikutnya</span> ➔
+            </button>
+          </section>
+        </div>
+
+        <!-- Kembali -->
+        <a
+          href="dashboard.html"
+          class="mt-6 text-sm text-slate-400 hover:text-slate-600 underline underline-offset-4"
+        >
+          ← Kembali ke Dashboard
+        </a>
+      </div>
+    </div>
+
+    <script src="js/accessibility.js"></script>
+    <script src="js/user-profile.js"></script>
+    <script src="js/success.js"></script>
+  </body>
+</html>
