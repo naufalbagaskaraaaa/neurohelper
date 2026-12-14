@@ -6,156 +6,230 @@
     <title>Jadwalkan Ulang - NeuroHelper</title>
     <script src="js/ui.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <style>
-      body {
-        font-family: "Inter", sans-serif;
-        background-color: #e2e8f0;
-      }
-      .timer-text {
-        font-variant-numeric: tabular-nums;
-      }
-    </style>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
-  <body class="min-h-screen flex flex-col items-center py-10 px-4">
-    <p class="text-sm text-slate-500 mb-6">
-      Halo, <span data-user-name>Memuat...</span>
-    </p>
+  <body class="app-page">
+    <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
 
-    <div class="relative w-32 h-32 flex items-center justify-center mb-6">
-      <svg
-        class="w-full h-full transform -rotate-90 absolute inset-0"
-        viewBox="0 0 100 100"
-      >
-        <circle
-          cx="50"
-          cy="50"
-          r="45"
-          fill="none"
-          stroke="#f1f5f9"
-          stroke-width="8"
-        ></circle>
-
-        <circle
-          id="progressCircle"
-          cx="50"
-          cy="50"
-          r="45"
-          fill="none"
-          stroke="#06b6d4"
-          stroke-width="8"
-          stroke-dasharray="282.743"
-          stroke-dashoffset="282.743"
-          stroke-linecap="round"
-        ></circle>
-      </svg>
-      <div class="flex flex-col items-center justify-center z-10 text-center">
-        <h1
-          id="focusTimeRecorded"
-          class="timer-text text-2xl font-extrabold text-slate-800"
-        >
-          00:00
-        </h1>
-        <p
-          class="text-[9px] font-bold text-slate-500 uppercase tracking-tighter"
-        >
-          waktu fokus tercatat
-        </p>
+    <header class="app-header">
+      <div class="app-header__inner">
+        <a href="dashboard.html" class="app-header__brand">
+          <span class="app-header__mark" aria-hidden="true">NH</span>
+          <span>
+            <span class="app-header__name">NeuroHelper</span>
+            <span class="app-header__sub">Kampus Merdeka</span>
+          </span>
+        </a>
+        <nav class="primary-nav" aria-label="Navigasi utama">
+          <a href="dashboard.html">Dashboard</a>
+          <a href="dashboard.html#taskList">Tugas saya</a>
+          <a href="dashboard.html#calendar" aria-current="page">Perencanaan</a>
+          <a href="dashboard.html#progressSummary" data-progress-navigation
+            >Progres</a
+          >
+        </nav>
+        <div class="app-header__actions">
+          <button
+            id="fabAccess"
+            class="ui-button ui-button--secondary ui-button--sm"
+            type="button"
+            aria-label="Buka pengaturan aksesibilitas"
+            aria-controls="accessSidebar"
+            aria-expanded="false"
+          >
+            Aksesibilitas
+          </button>
+          <span data-user-name class="app-header__user">Memuat…</span>
+        </div>
       </div>
-    </div>
+    </header>
 
-    <h2 class="text-3xl font-extrabold text-slate-800 mb-2">
-      Tidak apa-apa, kamu sudah mulai.
-    </h2>
-    <p class="text-slate-500 text-base mb-8">
-      Sesi fokus telah dihentikan. Pilih waktu yang nyaman untuk melanjutkan.
-    </p>
+    <main id="main-content" tabindex="-1" class="result-shell">
+      <div class="stack">
+        <div>
+          <div class="ring-stat" style="width: 8rem; height: 8rem">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle
+                cx="50"
+                cy="50"
+                r="45"
+                fill="none"
+                stroke="var(--surface-sunken)"
+                stroke-width="6"
+              ></circle>
+              <circle
+                id="progressCircle"
+                cx="50"
+                cy="50"
+                r="45"
+                fill="none"
+                stroke="var(--accent)"
+                stroke-width="6"
+                stroke-dasharray="282.743"
+                stroke-dashoffset="282.743"
+                stroke-linecap="round"
+              ></circle>
+            </svg>
+            <span class="ring-stat__value">
+              <span
+                id="focusTimeRecorded"
+                class="ring-stat__count"
+                style="font-size: 1.5rem"
+                >00:00</span
+              >
+              <span class="ring-stat__label">waktu fokus</span>
+            </span>
+          </div>
 
-    <div
-      class="bg-white w-full max-w-lg rounded-2xl shadow-sm border border-slate-200 p-6 mb-6"
+          <h1 class="result-title" style="margin-top: 1.25rem">
+            Tidak apa-apa, kamu sudah mulai.
+          </h1>
+          <p class="result-text">
+            Sesi fokus telah dihentikan. Pilih waktu yang nyaman untuk
+            melanjutkan.
+          </p>
+        </div>
+
+        <div class="panel">
+          <div class="panel__header">
+            <div>
+              <h2 class="panel__title">Pilih waktu berikutnya</h2>
+              <p class="panel__meta">
+                Waktu pilihan akan menjadi deadline baru tugas.
+              </p>
+            </div>
+          </div>
+          <div class="panel__body stack">
+            <div class="field">
+              <label for="taskIdSelect" class="field__label">
+                Tugas yang dijadwalkan ulang
+              </label>
+              <select id="taskIdSelect" disabled class="field-control">
+                <option value="">Pilih tugas</option>
+              </select>
+            </div>
+
+            <div id="scheduleOptionsContainer" class="schedule-list">
+              <p class="toolbar__meta">Pilih tugas untuk melihat opsi jadwal.</p>
+            </div>
+
+            <div class="field">
+              <label for="customTime" class="field__label">Jam penjadwalan</label>
+              <input id="customTime" type="time" value="19:00" class="field-control" />
+            </div>
+
+            <p id="scheduleStatus" role="status" class="form-error hidden"></p>
+
+            <div class="page-heading__actions" style="justify-content: space-between">
+              <a href="dashboard.html" class="link-quiet">Nanti saja</a>
+              <button
+                id="saveScheduleButton"
+                type="button"
+                disabled
+                onclick="saveSchedule()"
+                class="ui-button ui-button--primary"
+              >
+                <span id="saveScheduleButtonLabel">Jadwalkan ulang</span>
+              </button>
+            </div>
+
+            <a href="dashboard.html" class="link-quiet">
+              <span aria-hidden="true">←</span> Kembali ke Dashboard
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <div class="app-footer__inner">
+        <span>© 2026 NeuroHelper · Proyek Design Thinking UNAIR</span>
+        <span>Calm interface, clear learning structure.</span>
+      </div>
+    </footer>
+
+    <div id="accessOverlay" class="access-overlay hidden" aria-hidden="true"></div>
+
+    <aside
+      id="accessSidebar"
+      class="access-sidebar"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="accessTitle"
+      aria-hidden="true"
+      inert
     >
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="font-bold text-slate-800">Pilih waktu berikutnya</h3>
-        <span
-          class="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full"
-          >Pilih waktu berikutnya</span
+      <div class="access-sidebar__header">
+        <div>
+          <h2 id="accessTitle" class="access-sidebar__title">Aksesibilitas</h2>
+          <p class="access-sidebar__sub">Sesuaikan tampilan sesuai kebutuhan.</p>
+        </div>
+        <button
+          id="closeAccess"
+          type="button"
+          class="ui-button ui-button--secondary ui-button--sm"
+          aria-label="Tutup pengaturan aksesibilitas"
         >
+          Tutup
+        </button>
       </div>
-
-      <div id="taskSelectorContainer" class="mb-4">
-        <label
-          for="taskIdSelect"
-          class="block text-sm font-medium text-slate-700 mb-2"
+      <div class="access-sidebar__body">
+        <button
+          onclick="cycleDyslexiaMode()"
+          id="btnDyslexia"
+          type="button"
+          aria-pressed="false"
+          class="access-option"
         >
-          Tugas yang dijadwalkan ulang
-        </label>
-        <select
-          id="taskIdSelect"
-          disabled
-          class="w-full border border-slate-300 rounded-lg p-3 text-sm"
+          <span>
+            <span class="access-option__title">Tampilan ramah disleksia</span>
+            <span class="access-option__text">Font dan spasi yang lebih mudah dipindai.</span>
+          </span>
+          <span id="dyslexiaLevelText" class="access-option__state">Mati</span>
+        </button>
+        <button
+          onclick="toggleAdhdMode()"
+          id="btnAdhd"
+          type="button"
+          aria-pressed="false"
+          class="access-option"
         >
-          <option value="">Pilih tugas</option>
-        </select>
-      </div>
-
-      <div id="scheduleOptionsContainer" class="space-y-3">
-        <p class="text-sm text-slate-500">
-          Pilih tugas untuk melihat opsi jadwal.
+          <span>
+            <span class="access-option__title">Mode sederhana</span>
+            <span class="access-option__text">Satu langkah fokus, tanpa panel tambahan.</span>
+          </span>
+          <span id="adhdModeText" class="access-option__state">Mati</span>
+        </button>
+        <button
+          onclick="toggleReducedMotion()"
+          id="btnReduceMotion"
+          type="button"
+          aria-pressed="false"
+          class="access-option"
+        >
+          <span>
+            <span class="access-option__title">Kurangi animasi</span>
+            <span class="access-option__text">Hentikan transisi dan gerakan di seluruh halaman.</span>
+          </span>
+          <span id="reduceMotionText" class="access-option__state">Mati</span>
+        </button>
+        <p class="access-note">
+          Pengaturan disimpan di perangkat ini dan berlaku pada semua halaman.
         </p>
+        <button type="button" onclick="resetAccessibility()" class="access-reset">
+          Atur ulang semua pengaturan
+        </button>
       </div>
-    </div>
+    </aside>
 
-    <p class="text-sm text-slate-500 flex items-center gap-2 mb-4">
-      <span>🔒</span> Waktu pilihan akan menjadi deadline baru tugas.
-    </p>
-    <p
-      id="scheduleStatus"
-      role="status"
-      class="hidden text-sm mb-6 max-w-lg w-full"
-    ></p>
-
-    <div class="w-full max-w-lg flex flex-col gap-4">
-      <label
-        for="customTime"
-        class="flex flex-col gap-2 text-sm font-medium text-slate-700"
-      >
-        Jam penjadwalan
-        <input
-          id="customTime"
-          type="time"
-          value="19:00"
-          class="w-full border border-slate-300 rounded-lg p-3 text-sm"
-        />
-      </label>
-      <button
-        id="saveScheduleButton"
-        type="button"
-        disabled
-        onclick="saveSchedule()"
-        class="w-full bg-[#1e3a8a] text-white font-bold py-3.5 rounded-xl hover:bg-blue-900 transition shadow-md flex items-center justify-center gap-2"
-      >
-        <span>📅</span>
-        <span id="saveScheduleButtonLabel">Jadwalkan ulang</span>
-      </button>
-
-      <button
-        onclick="window.location.href = 'dashboard.html'"
-        class="text-slate-500 font-medium hover:text-slate-700 transition"
-      >
-        Nanti saja
-      </button>
-    </div>
-
-    <a
-      href="dashboard.html"
-      class="mt-12 text-sm text-slate-400 hover:text-slate-600 flex items-center gap-2"
-    >
-      ← Kembali ke Dashboard
-    </a>
+    <script src="js/supabase-config.js"></script>
     <script src="js/accessibility.js"></script>
     <script src="js/user-profile.js"></script>
     <script src="js/reschedule.js"></script>

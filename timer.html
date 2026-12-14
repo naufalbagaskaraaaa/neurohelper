@@ -6,143 +6,103 @@
     <title>Mode Fokus - NeuroHelper</title>
     <script src="js/ui.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <style>
-      body {
-        font-family: "Inter", sans-serif;
-        background-color: #e2e8f0;
-      }
-      .timer-text {
-        font-variant-numeric: tabular-nums;
-      }
-    </style>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
-  <body
-    class="min-h-screen flex flex-col items-center justify-between p-6 md:p-10"
-  >
-    <div
-      class="w-full max-w-6xl flex justify-between items-center text-sm font-semibold text-slate-600"
-    >
-      <div
-        class="flex items-center gap-2 bg-white/50 px-4 py-2 rounded-full shadow-sm"
-      >
-        <span class="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></span>
-        <span id="timerModeLabel">MODE FOKUS AKTIF</span>
-      </div>
-      <div class="bg-white/50 px-4 py-2 rounded-full shadow-sm">
-        Halo, <span data-user-name>Memuat...</span>
-      </div>
-    </div>
+  <body class="focus-page">
+    <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
 
-    <div
-      class="flex flex-col items-center justify-center flex-grow w-full max-w-lg mt-8"
-    >
-      <div
-        class="bg-white px-6 py-2 rounded-full shadow-sm text-blue-600 font-bold text-sm flex items-center gap-2 mb-8"
-      >
-        <span>⏱</span> <span id="sessionTypeLabel">Sesi Fokus</span>
-      </div>
-
-      <div
-        class="relative w-72 h-72 md:w-96 md:h-96 flex items-center justify-center"
-      >
-        <svg
-          class="w-full h-full transform -rotate-90 absolute inset-0"
-          viewBox="0 0 200 200"
+    <header class="focus-header">
+      <a href="dashboard.html" class="app-header__brand">
+        <span class="app-header__mark" aria-hidden="true">NH</span>
+        <span>
+          <span class="app-header__name">NeuroHelper</span>
+          <span class="app-header__sub">Mode fokus</span>
+        </span>
+      </a>
+      <div class="focus-header__actions">
+        <span class="mode-chip">
+          <span class="mode-chip__dot" aria-hidden="true"></span>
+          <span id="timerModeLabel">Mode fokus</span>
+        </span>
+        <button
+          id="fabAccess"
+          class="ui-button ui-button--secondary ui-button--sm"
+          type="button"
+          aria-label="Buka pengaturan aksesibilitas"
+          aria-controls="accessSidebar"
+          aria-expanded="false"
         >
-          <circle
-            cx="100"
-            cy="100"
-            r="90"
-            fill="none"
-            stroke="#f1f5f9"
-            stroke-width="12"
-          ></circle>
+          Aksesibilitas
+        </button>
+        <span class="app-header__user">Halo, <span data-user-name>Memuat…</span></span>
+      </div>
+    </header>
 
+    <main id="main-content" tabindex="-1" class="focus-main">
+      <span id="sessionTypeLabel" class="tag">Sesi fokus</span>
+
+      <div class="timer-ring">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="timer-ring__track" cx="100" cy="100" r="90"></circle>
           <circle
             id="progressCircle"
+            class="timer-ring__value"
             cx="100"
             cy="100"
             r="90"
-            fill="none"
-            stroke="#06b6d4"
-            stroke-width="12"
-            stroke-dasharray="565"
-            stroke-dashoffset="0"
-            stroke-linecap="round"
-            class="transition-all duration-1000 ease-linear"
           ></circle>
         </svg>
-
-        <div class="flex flex-col items-center justify-center z-10">
-          <h1
-            id="timeDisplay"
-            class="timer-text text-7xl md:text-8xl font-extrabold text-slate-800 tracking-tighter"
-          >
-            00:00
-          </h1>
-          <p
-            class="text-xs font-bold text-slate-400 tracking-widest mt-2 uppercase"
-          >
-            Menit : Detik
-          </p>
+        <div class="timer-face">
+          <h1 id="timeDisplay" class="timer-time">00:00</h1>
+          <p class="timer-caption">Menit : Detik</p>
         </div>
       </div>
 
-      <div class="text-center mt-10 mb-8">
-        <h2 id="subtaskTitle" class="text-2xl font-bold text-slate-800 mb-2">
-          Memuat subtugas...
-        </h2>
-        <p id="taskContextLine" class="text-slate-500 text-lg">
-          dari Tugas : <span id="parentTaskTitle">Memuat tugas...</span>
+      <div class="timer-context">
+        <h2 id="subtaskTitle" class="timer-context__title">Memuat subtugas…</h2>
+        <p id="taskContextLine" class="timer-context__parent">
+          dari tugas: <span id="parentTaskTitle">Memuat tugas…</span>
         </p>
       </div>
 
-      <div class="flex gap-4 w-full justify-center">
+      <div class="timer-actions">
         <button
           id="btnPause"
+          type="button"
           onclick="toggleTimer()"
-          class="flex-1 max-w-[180px] bg-white border-2 border-slate-800 text-slate-800 font-bold py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-slate-50 transition shadow-sm"
+          class="ui-button ui-button--secondary"
         >
-          <span id="pauseIcon">⏸</span>
+          <span id="pauseIcon" aria-hidden="true" class="timer-action-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+          </span>
           <span id="pauseLabel">Jeda</span>
         </button>
 
         <button
           id="btnCompleteTask"
+          type="button"
           onclick="completeTask()"
-          class="flex-1 max-w-[180px] bg-[#1e3a8a] text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-blue-900 transition shadow-md"
+          class="ui-button ui-button--primary"
         >
-          <span class="text-cyan-400">✔</span> Selesai
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+          Selesai
         </button>
       </div>
-      <p
-        id="timerStatus"
-        role="status"
-        class="hidden mt-4 text-sm text-red-600"
-      ></p>
 
-      <div class="mt-12 flex flex-col items-center gap-4">
-        <div
-          id="breakDurationControls"
-          class="hidden w-full max-w-sm rounded-2xl border border-emerald-100 bg-white/80 p-4 shadow-sm"
-        >
-          <label
-            for="customBreakDuration"
-            class="mb-2 block text-sm font-semibold text-slate-700"
-          >
-            Durasi istirahat
-          </label>
-          <div class="flex gap-2">
-            <select
-              id="customBreakDuration"
-              class="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-700"
-            >
+      <p id="timerStatus" role="status" class="timer-status hidden"></p>
+
+      <div class="timer-utilities">
+        <div id="breakDurationControls" class="break-panel hidden">
+          <label for="customBreakDuration" class="field__label">Durasi istirahat</label>
+          <div class="break-panel__controls">
+            <select id="customBreakDuration" class="field-control">
               <option value="5">5 menit</option>
               <option value="10">10 menit</option>
               <option value="15">15 menit</option>
@@ -152,33 +112,103 @@
               id="btnChangeBreakDuration"
               type="button"
               onclick="changeBreakDuration()"
-              class="rounded-xl bg-emerald-600 px-4 py-2.5 font-bold text-white transition hover:bg-emerald-700"
+              class="ui-button ui-button--secondary ui-button--sm"
             >
-              Ubah Waktu
+              Ubah waktu
             </button>
           </div>
         </div>
-        <div
-          class="bg-white/60 px-4 py-2 rounded-full text-sm text-slate-600 flex items-center gap-2"
-        >
-          <button
-            id="btnBreak"
-            type="button"
-            onclick="startBreak()"
-            class="hover:text-emerald-700 transition"
-          >
-            ☕ Istirahat 5 menit berikutnya
-          </button>
-        </div>
+
+        <button id="btnBreak" type="button" onclick="startBreak()" class="link-quiet">
+          Istirahat 5 menit berikutnya
+        </button>
+
         <button
           id="btnStopSession"
+          type="button"
           onclick="stopSession()"
-          class="text-slate-400 hover:text-slate-600 text-sm underline underline-offset-4"
+          class="link-quiet"
         >
           Hentikan sesi
         </button>
       </div>
-    </div>
+    </main>
+
+    <div id="accessOverlay" class="access-overlay hidden" aria-hidden="true"></div>
+
+    <aside
+      id="accessSidebar"
+      class="access-sidebar"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="accessTitle"
+      aria-hidden="true"
+      inert
+    >
+      <div class="access-sidebar__header">
+        <div>
+          <h2 id="accessTitle" class="access-sidebar__title">Aksesibilitas</h2>
+          <p class="access-sidebar__sub">Sesuaikan tampilan sesuai kebutuhan.</p>
+        </div>
+        <button
+          id="closeAccess"
+          type="button"
+          class="ui-button ui-button--secondary ui-button--sm"
+          aria-label="Tutup pengaturan aksesibilitas"
+        >
+          Tutup
+        </button>
+      </div>
+      <div class="access-sidebar__body">
+        <button
+          onclick="cycleDyslexiaMode()"
+          id="btnDyslexia"
+          type="button"
+          aria-pressed="false"
+          class="access-option"
+        >
+          <span>
+            <span class="access-option__title">Tampilan ramah disleksia</span>
+            <span class="access-option__text">Font dan spasi yang lebih mudah dipindai.</span>
+          </span>
+          <span id="dyslexiaLevelText" class="access-option__state">Mati</span>
+        </button>
+        <button
+          onclick="toggleAdhdMode()"
+          id="btnAdhd"
+          type="button"
+          aria-pressed="false"
+          class="access-option"
+        >
+          <span>
+            <span class="access-option__title">Mode sederhana</span>
+            <span class="access-option__text">Satu langkah fokus, tanpa panel tambahan.</span>
+          </span>
+          <span id="adhdModeText" class="access-option__state">Mati</span>
+        </button>
+        <button
+          onclick="toggleReducedMotion()"
+          id="btnReduceMotion"
+          type="button"
+          aria-pressed="false"
+          class="access-option"
+        >
+          <span>
+            <span class="access-option__title">Kurangi animasi</span>
+            <span class="access-option__text">Hentikan transisi dan gerakan di seluruh halaman.</span>
+          </span>
+          <span id="reduceMotionText" class="access-option__state">Mati</span>
+        </button>
+        <p class="access-note">
+          Pengaturan disimpan di perangkat ini dan berlaku pada semua halaman.
+        </p>
+        <button type="button" onclick="resetAccessibility()" class="access-reset">
+          Atur ulang semua pengaturan
+        </button>
+      </div>
+    </aside>
+
+    <script src="js/supabase-config.js"></script>
     <script src="js/accessibility.js"></script>
     <script src="js/user-profile.js"></script>
     <script src="js/timer.js"></script>

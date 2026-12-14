@@ -6,432 +6,567 @@
     <title>Detail Tugas - NeuroHelper</title>
     <script src="js/ui.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
-  <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
-    
-    <header
-      class="bg-white border-b border-slate-200 px-6 py-3 flex justify-between items-center sticky top-0 z-10"
-    >
-      <div class="flex items-center gap-6">
-        <div class="flex items-center gap-2">
-          <div
-            class="w-10 h-10 bg-blue-800 rounded-full flex items-center justify-center text-white font-bold text-xs"
+  <body class="app-page">
+    <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
+
+    <header class="app-header">
+      <div class="app-header__inner">
+        <a href="dashboard.html" class="app-header__brand">
+          <span class="app-header__mark" aria-hidden="true">NH</span>
+          <span>
+            <span class="app-header__name">NeuroHelper</span>
+            <span class="app-header__sub">Kampus Merdeka</span>
+          </span>
+        </a>
+        <nav class="primary-nav" aria-label="Navigasi utama">
+          <a href="dashboard.html">Dashboard</a>
+          <a href="dashboard.html#taskList" aria-current="page">Tugas saya</a>
+          <a href="dashboard.html#calendar">Perencanaan</a>
+          <a href="dashboard.html#progressSummary" data-progress-navigation
+            >Progres</a
           >
-            UNERRR
-          </div>
-        </div>
-        <nav class="hidden md:flex gap-4 text-sm font-medium text-slate-600">
-          <a href="#" class="hover:text-blue-600">Home</a>
-          <a
-            href="dashboard.html"
-            class="text-blue-700 font-bold border-b-2 border-blue-700 pb-1"
-            >Dashboard</a
-          >
-          <a href="#" class="hover:text-blue-600">My courses</a>
         </nav>
-      </div>
-      <div class="flex items-center gap-4 text-slate-500">
-        <div class="flex items-center gap-2 border-l pl-4 border-slate-300">
-          <span data-user-name class="text-sm font-medium">Memuat...</span>
+        <div class="app-header__actions">
+          <button
+            id="fabAccess"
+            class="ui-button ui-button--secondary ui-button--sm"
+            type="button"
+            aria-label="Buka pengaturan aksesibilitas"
+            aria-controls="accessSidebar"
+            aria-expanded="false"
+          >
+            Aksesibilitas
+          </button>
+          <span data-user-name class="app-header__user">Memuat…</span>
+          <button
+            id="logoutBtn"
+            class="ui-button ui-button--quiet ui-button--sm"
+            type="button"
+          >
+            Logout
+          </button>
         </div>
-        <button id="logoutBtn" class="text-sm text-red-500 hover:underline">
-          Logout
-        </button>
       </div>
     </header>
 
-    <section
-      id="taskSubmittedBanner"
-      class="hidden max-w-4xl mx-auto my-12 p-10 w-full bg-emerald-50 border-2 border-emerald-200 rounded-3xl text-center shadow-sm"
-      aria-live="polite"
-    >
-      <div class="text-5xl mb-4" aria-hidden="true">✅</div>
-      <h1 class="text-2xl font-extrabold text-emerald-800 mb-2">
-        Tugas ini sudah dikumpulkan.
-      </h1>
-      <p id="taskSubmittedAt" class="text-emerald-700 mb-6"></p>
-      <a
-        href="dashboard.html"
-        class="inline-flex bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold hover:bg-emerald-800 transition"
+    <div id="main-content" tabindex="-1">
+      <section
+        id="taskSubmittedBanner"
+        class="app-main hidden"
+        aria-live="polite"
       >
-        Kembali ke Dashboard
-      </a>
-    </section>
-
-    
-    
-    
-    <div id="normalDetailView" class="flex-grow flex flex-col">
-      <div class="max-w-6xl mx-auto px-6 pt-6 w-full">
-        <a
-          href="dashboard.html"
-          class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-200 hover:text-blue-700"
-        >
-          <span class="text-lg">←</span> Kembali ke Dashboard
-        </a>
-      </div>
-
-      <main
-        class="max-w-6xl mx-auto p-6 w-full grid grid-cols-1 lg:grid-cols-3 gap-8"
-      >
-        <div class="lg:col-span-2 space-y-6">
-          <div class="text-sm text-slate-500">
-            Dashboard / My courses /
-            <span id="breadcrumbTitle" class="text-slate-700 font-medium"
-              >Memuat...</span
+        <div class="panel" style="border-color: var(--success-line)">
+          <div class="panel__body empty-state empty-state--plain">
+            <span
+              class="status-badge status-badge--submitted"
+              style="margin-bottom: 0.75rem"
+              >Dikumpulkan</span
             >
-          </div>
-
-          <div class="bg-white border p-6 rounded-xl shadow-sm">
-            <div class="flex items-center gap-3 mb-4">
-              <div class="bg-slate-800 text-white p-2 rounded">✔</div>
-              <div>
-                <h1 id="taskTitle" class="text-xl font-bold text-slate-800">
-                  Memuat Judul...
-                </h1>
-                <p class="text-sm text-slate-500">
-                  TUGAS: <span id="taskIdDisplay"></span>
-                </p>
-              </div>
-            </div>
-
-            <div class="flex gap-8 border-t border-b py-4 mb-4 text-sm">
-              <div class="flex items-start gap-2">
-                <span class="text-slate-400">📅</span>
-                <div>
-                  <p class="font-bold text-slate-700">DIBUKA (OPENED)</p>
-                  <p class="text-slate-500">
-                    Senin, 2 November 2026, 08:00 WIB
-                  </p>
-                </div>
-              </div>
-              <div class="flex items-start gap-2">
-                <span class="text-slate-400">⏰</span>
-                <div>
-                  <p class="font-bold text-slate-700">BATAS WAKTU (DUE DATE)</p>
-                  <p id="taskDeadline" class="text-red-500 font-medium">-</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="prose prose-sm max-w-none text-slate-700">
-              <h3 class="font-bold mb-2">Petunjuk Pengerjaan:</h3>
-              <div id="taskDescription" class="whitespace-pre-wrap">
-                Memuat deskripsi...
-              </div>
-            </div>
-            <div class="mt-6 flex justify-end">
+            <h1 class="empty-state__title" style="font-size: 1.375rem">
+              Tugas ini sudah dikumpulkan.
+            </h1>
+            <p id="taskSubmittedAt" class="empty-state__text"></p>
+            <div class="empty-state__actions">
+              <a href="dashboard.html" class="ui-button ui-button--primary">
+                Kembali ke Dashboard
+              </a>
               <button
-                id="normalSubmitTaskButton"
+                id="reopenSubmittedTaskButton"
                 type="button"
-                class="bg-blue-700 text-white px-5 py-3 rounded-xl font-bold hover:bg-blue-800 transition"
+                class="ui-button ui-button--secondary"
               >
-                📤 Upload Tugas
+                Edit tugas
+              </button>
+              <button
+                id="submittedDeleteTaskButton"
+                type="button"
+                class="ui-button ui-button--danger"
+              >
+                Hapus tugas
               </button>
             </div>
           </div>
         </div>
+      </section>
 
-        <div class="space-y-6">
-          <div class="bg-white border p-6 rounded-xl shadow-sm text-sm">
-            <h3 class="font-bold text-slate-800 mb-4 uppercase">
-              ✉️ INFORMASI KELAS
-            </h3>
-            <p class="text-slate-500 mb-1">MATA KULIAH</p>
-            <p class="font-bold mb-4">Design Thinking (SII329)</p>
-            <p class="text-slate-500 mb-1">DOSEN PENGAMPU</p>
-            <p class="font-bold mb-1">Taufik, ST., M.Kom</p>
+      <div id="normalDetailView">
+        <main class="app-main">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="dashboard.html">Dashboard</a>
+            <span aria-hidden="true">/</span>
+            <a href="dashboard.html#taskList">Tugas saya</a>
+            <span aria-hidden="true">/</span>
+            <span id="breadcrumbTitle" aria-current="page">Memuat…</span>
+          </nav>
+
+          <div class="stack">
+            <div class="panel">
+              <div class="panel__body">
+                <div
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: flex-start;
+                    justify-content: space-between;
+                    gap: 1rem;
+                  "
+                >
+                  <div style="min-width: 0">
+                    <div class="task-row__top">
+                      <h1
+                        id="taskTitle"
+                        class="task-row__title"
+                        style="font-size: 1.375rem"
+                      >
+                        Memuat judul…
+                      </h1>
+                      <span
+                        id="normalTaskStatusBadge"
+                        class="status-badge status-badge--pending"
+                        >Memuat…</span
+                      >
+                    </div>
+                    <p class="task-row__meta"><span id="taskIdDisplay"></span></p>
+                  </div>
+                  <div class="page-heading__actions">
+                    <button
+                      id="editTaskButton"
+                      type="button"
+                      class="ui-button ui-button--secondary ui-button--sm"
+                    >
+                      Edit tugas
+                    </button>
+                    <button
+                      id="deleteTaskButton"
+                      type="button"
+                      class="ui-button ui-button--danger ui-button--sm"
+                    >
+                      Hapus tugas
+                    </button>
+                  </div>
+                </div>
+
+                <hr class="divider" />
+
+                <div
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 0.75rem;
+                  "
+                >
+                  <div>
+                    <p class="section-label" style="margin-bottom: 0.15rem">
+                      Batas waktu
+                    </p>
+                    <p id="taskDeadline" class="task-row__title">-</p>
+                  </div>
+                  <button
+                    id="normalEditDeadlineButton"
+                    type="button"
+                    class="ui-button ui-button--quiet ui-button--sm"
+                  >
+                    Ubah batas waktu
+                  </button>
+                </div>
+
+                <hr class="divider" />
+
+                <div class="measure">
+                  <h2 class="panel__title" style="margin-bottom: 0.5rem">
+                    Petunjuk pengerjaan
+                  </h2>
+                  <div
+                    id="taskDescription"
+                    style="
+                      color: var(--ink-secondary);
+                      font-size: 0.9375rem;
+                      white-space: pre-wrap;
+                      overflow-wrap: anywhere;
+                    "
+                  >
+                    Memuat deskripsi…
+                  </div>
+                </div>
+
+                <div
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    justify-content: flex-end;
+                    gap: 0.5rem;
+                    margin-top: 1.5rem;
+                  "
+                >
+                  <button
+                    id="normalSubmitTaskButton"
+                    type="button"
+                    class="ui-button ui-button--secondary"
+                  >
+                    Tandai sebagai dikumpulkan
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      </main>
-    </div>
-
-    
-    
-    
-    <main
-      id="adhdDetailView"
-      class="hidden max-w-4xl mx-auto p-6 w-full flex-grow"
-    >
-      
-      <div class="flex justify-between items-center mb-8 border-b pb-4">
-        <a
-          href="dashboard.html"
-          class="text-sm font-bold text-slate-600 hover:text-blue-600 flex items-center gap-2"
-        >
-          <span class="text-lg">←</span> Kembali ke Dashboard
-        </a>
-        <span class="text-xs font-bold text-slate-500 tracking-wider"
-          >SIC308 PEMBELAJARAN MESIN (PRAKTIKUM)</span
-        >
+        </main>
       </div>
 
-      
-      <div class="flex justify-between items-start mb-10">
-        <div>
-          <p class="text-sm font-bold text-slate-400 mb-1">
-            Modul Praktikum 04
-          </p>
-          <h1 id="adhdTaskTitle" class="text-2xl font-bold text-slate-800 mb-1">
-            Tugas : Regresi
-          </h1>
-          <p class="text-xs text-slate-500">
-            2026Ganjil - SIC308 - Pembelajaran Mesin (Praktikum) - D4 - Teknik
-            Informatika - 2024
-          </p>
-        </div>
+      <section id="adhdDetailView" class="app-main hidden">
         <div
-          class="bg-blue-50 text-blue-700 px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2"
+          style="
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+          "
         >
-          <span>🎯</span> ADHD Mode Aktif
+          <a href="dashboard.html" class="link-quiet">
+            <span aria-hidden="true">←</span> Kembali ke Dashboard
+          </a>
+          <span class="tag">Mode sederhana</span>
         </div>
-      </div>
 
-      
-      <div class="grid grid-cols-2 gap-4 mb-10 text-sm">
-        <div class="flex items-center gap-3 bg-white p-4 rounded-xl border">
-          <span class="text-2xl text-slate-400">🚩</span>
-          <div>
-            <p class="font-bold text-slate-700">Target Pribadiku</p>
-            <p class="text-slate-500">
-              <span id="personalDeadlineText">-</span>
+        <div class="panel">
+          <div class="panel__body">
+            <div
+              style="
+                display: flex;
+                flex-wrap: wrap;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 1rem;
+              "
+            >
+              <div style="min-width: 0">
+                <div class="task-row__top">
+                  <h1
+                    id="adhdTaskTitle"
+                    class="task-row__title"
+                    style="font-size: 1.375rem"
+                  >
+                    Memuat judul tugas…
+                  </h1>
+                  <span
+                    id="adhdTaskStatusBadge"
+                    class="status-badge status-badge--pending"
+                    >Memuat…</span
+                  >
+                </div>
+                <p
+                  id="adhdTaskDescription"
+                  class="measure"
+                  style="
+                    margin-top: 0.5rem;
+                    color: var(--ink-muted);
+                    font-size: 0.9375rem;
+                    white-space: pre-wrap;
+                    overflow-wrap: anywhere;
+                  "
+                ></p>
+              </div>
+              <div class="page-heading__actions">
+                <button
+                  id="adhdEditTaskButton"
+                  type="button"
+                  class="ui-button ui-button--secondary ui-button--sm"
+                >
+                  Edit tugas
+                </button>
+                <button
+                  id="adhdDeleteTaskButton"
+                  type="button"
+                  class="ui-button ui-button--danger ui-button--sm"
+                >
+                  Hapus tugas
+                </button>
+              </div>
+            </div>
+
+            <hr class="divider" />
+
+            <div
+              style="
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+              "
+            >
+              <div>
+                <p class="section-label" style="margin-bottom: 0.15rem">
+                  Batas waktu tugas
+                </p>
+                <p class="task-row__title"><span id="personalDeadlineText">-</span></p>
+              </div>
               <button
                 id="editPersonalDeadlineButton"
                 type="button"
-                class="text-blue-500 text-xs ml-2 hover:underline"
+                class="ui-button ui-button--secondary ui-button--sm"
               >
-                ✎ Edit
+                Ubah batas waktu
               </button>
-            </p>
+            </div>
           </div>
         </div>
-        <div class="flex items-center gap-3 bg-white p-4 rounded-xl border">
-          <span class="text-2xl text-slate-400">🔒</span>
-          <div>
-            <p class="font-bold text-slate-700">Deadline Resmi</p>
-            <p class="text-slate-500">
-              Rabu, 11 Nov 2026 • 23:59
-              <span class="ml-2 bg-slate-100 px-2 py-1 rounded text-xs"
-                >Tetap</span
+      </section>
+
+      <section
+        id="subtasksWorkspace"
+        class="app-main"
+        aria-labelledby="subtasksHeading"
+      >
+        <div class="panel">
+          <div class="panel__header">
+            <div>
+              <h2 id="subtasksHeading" class="panel__title">Langkah kecil</h2>
+              <p class="panel__meta">
+                Tinjau, ubah, dan atur langkah untuk tugas ini.
+              </p>
+            </div>
+            <span id="subtaskProgressText" class="status-badge" aria-live="polite"
+              >Memuat progres…</span
+            >
+          </div>
+
+          <div class="panel__body">
+            <div class="toolbar">
+              <div class="page-heading__actions">
+                <button
+                  id="addSubtaskButton"
+                  type="button"
+                  class="ui-button ui-button--secondary ui-button--sm"
+                >
+                  Tambah langkah
+                </button>
+                <button
+                  id="generatePreviewButton"
+                  type="button"
+                  class="ui-button ui-button--secondary ui-button--sm"
+                >
+                  Buat saran langkah (preview)
+                </button>
+              </div>
+              <span class="toolbar__meta"
+                >Langkah hanya disimpan setelah Anda menyetujuinya.</span
               >
-            </p>
+            </div>
+
+            <section
+              id="aiPreviewSection"
+              class="subtask-preview hidden"
+              aria-labelledby="aiPreviewTitle"
+              aria-live="polite"
+            >
+              <span class="status-badge status-badge--draft" style="margin-bottom: 0.5rem"
+                >Draf belum disimpan</span
+              >
+              <h3 id="aiPreviewTitle" class="panel__title">
+                Draf saran langkah untuk tugas ini
+              </h3>
+              <p id="aiPreviewNotice" class="panel__meta" style="margin-top: 0.35rem">
+                Integrasi AI LLM (Phase 4) belum aktif. Draf ini disusun secara
+                lokal dari judul/deskripsi tugas dan tidak disimpan sebelum Anda
+                menekan simpan.
+              </p>
+              <div id="aiPreviewList" style="margin-top: 1rem"></div>
+              <div
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  justify-content: flex-end;
+                  gap: 0.5rem;
+                  margin-top: 1rem;
+                "
+              >
+                <button
+                  id="cancelPreviewButton"
+                  type="button"
+                  class="ui-button ui-button--secondary ui-button--sm"
+                >
+                  Batal
+                </button>
+                <button
+                  id="approvePreviewButton"
+                  type="button"
+                  class="ui-button ui-button--primary ui-button--sm"
+                >
+                  Simpan langkah terpilih
+                </button>
+              </div>
+            </section>
+
+            <div
+              id="subtaskListContainer"
+              class="subtask-list"
+              role="list"
+              aria-label="Langkah kecil untuk tugas"
+              aria-live="polite"
+              style="margin-top: 1rem"
+            ></div>
+
+            <hr class="divider" style="margin-top: 1.75rem" />
+
+            <div class="stack">
+              <div>
+                <p class="field__label">Durasi fokus</p>
+                <div
+                  id="focusDurationOptions"
+                  class="segmented"
+                  role="group"
+                  aria-label="Pilih durasi fokus"
+                >
+                  <button type="button" data-focus-duration="10" aria-pressed="false">
+                    10 menit
+                  </button>
+                  <button type="button" data-focus-duration="15" aria-pressed="false">
+                    15 menit
+                  </button>
+                  <button type="button" data-focus-duration="25" aria-pressed="true">
+                    25 menit
+                  </button>
+                  <button type="button" data-focus-duration="45" aria-pressed="false">
+                    45 menit
+                  </button>
+                </div>
+              </div>
+
+              <div
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 0.75rem;
+                  justify-content: flex-end;
+                "
+              >
+                <button
+                  id="submitTaskButton"
+                  type="button"
+                  class="ui-button ui-button--secondary"
+                >
+                  Tandai sebagai dikumpulkan
+                </button>
+                <button
+                  id="startFocusButton"
+                  type="button"
+                  class="ui-button ui-button--primary"
+                >
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                  <span>Mulai fokus (Langkah <span id="currentStepNumber">1</span>)</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
+      </section>
+    </div>
+
+    <footer class="app-footer">
+      <div class="app-footer__inner">
+        <span>© 2026 NeuroHelper · Proyek Design Thinking UNAIR</span>
+        <span>Calm interface, clear learning structure.</span>
       </div>
+    </footer>
 
-      
-      <div>
-        <div class="flex justify-between items-end mb-2">
-          <div>
-            <h2
-              class="text-lg font-bold text-slate-800 flex items-center gap-2"
-            >
-              <span class="text-blue-500">✨</span> Dipecah otomatis oleh sistem
-            </h2>
-            <p class="text-sm text-slate-500">Langkah-langkah Kecil</p>
-          </div>
-          <span
-            id="subtaskProgressText"
-            class="text-sm font-bold text-slate-600"
-            >Memuat progres...</span
-          >
-        </div>
-        <p class="text-sm text-slate-500 mb-6">
-          Fokus satu langkah saja dalam satu waktu. Otak tidak perlu memikirkan
-          keseluruhan tugas sekaligus.
-        </p>
-
-        
-        <div id="subtaskListContainer" class="space-y-2">
-          
-        </div>
-
-        <div
-          class="mt-8 flex justify-between items-center text-sm text-slate-500 border-t pt-4"
-        >
-          <button
-            id="addSubtaskButton"
-            type="button"
-            class="hover:text-blue-600 font-medium"
-          >
-            ➕ Tambah langkah
-          </button>
-          <span class="italic"
-            >Estimasi otomatis, sesuaikan dengan kecepatanmu</span
-          >
-        </div>
-      </div>
-
-      
-      <div class="mt-12 flex flex-col sm:flex-row gap-4">
-        <div class="flex-1 flex flex-col gap-2">
-          <span class="text-sm font-semibold text-slate-600">Durasi fokus</span>
-          <div
-            id="focusDurationOptions"
-            role="group"
-            aria-label="Pilih durasi fokus"
-            class="flex flex-wrap gap-2"
-          >
-            <button
-              type="button"
-              data-focus-duration="10"
-              aria-pressed="false"
-              class="rounded-full border border-transparent bg-slate-100 px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-200"
-            >
-              10m
-            </button>
-            <button
-              type="button"
-              data-focus-duration="15"
-              aria-pressed="false"
-              class="rounded-full border border-transparent bg-slate-100 px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-200"
-            >
-              15m
-            </button>
-            <button
-              type="button"
-              data-focus-duration="25"
-              aria-pressed="true"
-              class="rounded-full border border-blue-600 bg-blue-600 px-4 py-2 text-sm font-bold text-white transition"
-            >
-              25m
-            </button>
-            <button
-              type="button"
-              data-focus-duration="45"
-              aria-pressed="false"
-              class="rounded-full border border-transparent bg-slate-100 px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-200"
-            >
-              45m
-            </button>
-          </div>
-          <button
-            id="startFocusButton"
-            onclick="startCurrentFocusTimer()"
-            class="w-full bg-slate-800 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-slate-700 transition"
-          >
-            <span>▶</span> Mulai Fokus (Langkah
-            <span id="currentStepNumber">1</span>)
-          </button>
-        </div>
-        <button
-          id="submitTaskButton"
-          type="button"
-          class="w-full sm:flex-1 sm:self-end bg-white border-2 border-slate-200 text-slate-600 py-3 rounded-xl font-bold hover:bg-slate-50 transition"
-        >
-          📤 Upload Tugas
-        </button>
-      </div>
-    </main>
-
-    
     <button
       id="fabTimer"
-      onclick="startCurrentFocusTimer()"
-      class="hidden fixed bottom-24 right-6 bg-indigo-600 text-white p-4 rounded-full shadow-2xl hover:bg-indigo-700 hover:scale-105 transition-all z-40 flex items-center justify-center"
-      title="Mulai Timer Fokus"
+      type="button"
+      aria-label="Mulai timer fokus untuk langkah berikutnya"
+      class="fab hidden"
     >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        class="h-8 w-8"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 8v4l2.5 1.5" /></svg>
+      <span>Mulai fokus</span>
     </button>
 
-    
-    <button
-      id="fabAccess"
-      class="fixed bottom-6 right-6 bg-blue-600 text-white p-4 rounded-full shadow-2xl hover:bg-blue-700 hover:scale-105 transition-all z-50 flex items-center justify-center"
-      title="Menu Aksesibilitas"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        class="h-8 w-8"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-        />
-      </svg>
-    </button>
+    <div id="accessOverlay" class="access-overlay hidden" aria-hidden="true"></div>
 
-    
-    <div
-      id="accessOverlay"
-      class="fixed inset-0 bg-black/50 hidden z-50 transition-opacity"
-    ></div>
-
-    
-    <div
+    <aside
       id="accessSidebar"
-      class="fixed top-0 right-0 h-full w-80 bg-[#2B3A67] text-white shadow-2xl transform translate-x-full transition-transform duration-300 z-50 flex flex-col"
+      class="access-sidebar"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="accessTitle"
+      aria-hidden="true"
+      inert
     >
-      <div
-        class="p-6 border-b border-blue-900/50 flex justify-between items-center"
-      >
-        <h2 class="font-bold text-xl text-white">Aksesibilitas</h2>
+      <div class="access-sidebar__header">
+        <div>
+          <h2 id="accessTitle" class="access-sidebar__title">Aksesibilitas</h2>
+          <p class="access-sidebar__sub">Sesuaikan tampilan sesuai kebutuhan.</p>
+        </div>
         <button
           id="closeAccess"
-          class="text-blue-200 hover:text-white bg-blue-900/50 w-8 h-8 rounded-full flex items-center justify-center transition"
-          aria-label="Tutup menu aksesibilitas"
+          type="button"
+          class="ui-button ui-button--secondary ui-button--sm"
+          aria-label="Tutup pengaturan aksesibilitas"
         >
-          &times;
+          Tutup
         </button>
       </div>
-
-      <div class="p-6 space-y-4 flex-grow overflow-y-auto">
+      <div class="access-sidebar__body">
         <button
           onclick="cycleDyslexiaMode()"
           id="btnDyslexia"
-          class="w-full bg-white/10 hover:bg-white/20 border border-white/20 p-4 rounded-xl text-left flex items-center gap-4 transition group relative"
+          type="button"
           aria-pressed="false"
+          class="access-option"
         >
-          <span class="text-2xl font-serif font-bold text-yellow-300">Df</span>
-          <div>
-            <h3 class="font-bold text-white">Ramah Disleksia</h3>
-            <p id="dyslexiaLevelText" class="text-xs text-blue-200">
-              Default (Mati)
-            </p>
-          </div>
+          <span>
+            <span class="access-option__title">Tampilan ramah disleksia</span>
+            <span class="access-option__text">Font dan spasi yang lebih mudah dipindai.</span>
+          </span>
+          <span id="dyslexiaLevelText" class="access-option__state">Mati</span>
         </button>
-
         <button
           onclick="toggleAdhdMode()"
           id="btnAdhd"
-          class="w-full bg-white/10 hover:bg-white/20 border border-white/20 p-4 rounded-xl text-left flex items-center gap-4 transition group"
+          type="button"
           aria-pressed="false"
+          class="access-option"
         >
-          <span class="text-2xl">🎯</span>
-          <div>
-            <h3 class="font-bold text-white">Mode ADHD</h3>
-            <p class="text-xs text-blue-200">Minim distraksi &amp; fokus tinggi</p>
-          </div>
+          <span>
+            <span class="access-option__title">Mode sederhana</span>
+            <span class="access-option__text">Satu langkah fokus, tanpa panel tambahan.</span>
+          </span>
+          <span id="adhdModeText" class="access-option__state">Mati</span>
         </button>
-
         <button
-          onclick="resetAccessibility()"
-          class="w-full mt-8 text-sm text-blue-300 hover:text-white underline decoration-blue-300 underline-offset-4"
+          onclick="toggleReducedMotion()"
+          id="btnReduceMotion"
+          type="button"
+          aria-pressed="false"
+          class="access-option"
         >
-          Atur Ulang Semua Pengaturan
+          <span>
+            <span class="access-option__title">Kurangi animasi</span>
+            <span class="access-option__text">Hentikan transisi dan gerakan di seluruh halaman.</span>
+          </span>
+          <span id="reduceMotionText" class="access-option__state">Mati</span>
+        </button>
+        <p class="access-note">
+          Pengaturan disimpan di perangkat ini dan berlaku pada semua halaman.
+        </p>
+        <button type="button" onclick="resetAccessibility()" class="access-reset">
+          Atur ulang semua pengaturan
         </button>
       </div>
-    </div>
+    </aside>
 
+    <script src="js/supabase-config.js"></script>
     <script src="js/detail.js"></script>
     <script src="js/accessibility.js"></script>
     <script src="js/user-profile.js"></script>

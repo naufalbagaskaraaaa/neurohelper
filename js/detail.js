@@ -1,47 +1,42 @@
-const SUPABASE_URL = "https://pnvrlmchkhkymxmpxqac.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable__S5YPgh-lZlC4vN52wPWIQ_965A595u";
-
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const db = window.getAppSupabaseClient();
 
 const urlParams = new URLSearchParams(window.location.search);
 const taskId = Number(urlParams.get("id"));
+let currentUser = null;
+let currentTask = null;
 let currentTaskName = "Tugas";
-let currentTaskDeadline = "";
+let currentTaskDeadlineLocal = "";
 let currentSubtasks = [];
-let hasAttemptedSubtaskSeed = false;
+let previewSuggestions = [];
 let isSubmittingTask = false;
+let isSavingPreview = false;
+let isReorderingSubtasks = false;
 const pendingSubtaskUpdates = new Set();
+
 const focusDurationOptions = document.getElementById("focusDurationOptions");
+const subtaskListContainer = document.getElementById("subtaskListContainer");
+const aiPreviewSection = document.getElementById("aiPreviewSection");
+const aiPreviewList = document.getElementById("aiPreviewList");
 let selectedFocusDuration = 25;
 
 async function checkAuth() {
-  const {
-    data: { session },
-    error,
-  } = await db.auth.getSession();
-
-  if (error) {
+  try {
+    const session = await window.requireAppSession(db);
+    if (!session) return;
+    currentUser = session.user;
+    await loadPage();
+  } catch (error) {
     console.error("Gagal memeriksa sesi:", error);
     showToast("Sesi pengguna tidak dapat diperiksa. Silakan coba lagi.", "error");
-    return;
   }
-
-  if (!session) {
-    window.location.href = "index.html";
-    return;
-  }
-
-  await loadPage();
 }
-
 checkAuth();
 
 document.getElementById("logoutBtn").addEventListener("click", async () => {
   const { error } = await db.auth.signOut();
   if (error) {
     console.error("Gagal keluar:", error);
-    showToast("Gagal keluar: " + error.message, "error");
+    showToast("Gagal keluar. Silakan coba lagi.", "error");
     return;
   }
   window.location.href = "index.html";
@@ -50,6 +45,27 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
 document
   .getElementById("editPersonalDeadlineButton")
   .addEventListener("click", editPersonalDeadline);
+document
+  .getElementById("normalEditDeadlineButton")
+  .addEventListener("click", editPersonalDeadline);
+document
+  .getElementById("editTaskButton")
+  .addEventListener("click", openEditTaskModal);
+document
+  .getElementById("adhdEditTaskButton")
+  .addEventListener("click", openEditTaskModal);
+document
+  .getElementById("reopenSubmittedTaskButton")
+  .addEventListener("click", openEditTaskModal);
+document
+  .getElementById("deleteTaskButton")
+  .addEventListener("click", requestDeleteTask);
+document
+  .getElementById("adhdDeleteTaskButton")
+  .addEventListener("click", requestDeleteTask);
+document
+  .getElementById("submittedDeleteTaskButton")
+  .addEventListener("click", requestDeleteTask);
 document
   .getElementById("submitTaskButton")
   .addEventListener("click", submitTask);
@@ -60,25 +76,69 @@ document
   .getElementById("addSubtaskButton")
   .addEventListener("click", addSubtask);
 document
+  .getElementById("generatePreviewButton")
+  .addEventListener("click", openSuggestionPreview);
+document
+  .getElementById("cancelPreviewButton")
+  .addEventListener("click", closeSuggestionPreview);
+document
+  .getElementById("approvePreviewButton")
+  .addEventListener("click", approveSuggestionPreview);
+document
+  .getElementById("startFocusButton")
+  .addEventListener("click", startCurrentFocusTimer);
+document
+  .getElementById("fabTimer")
+  .addEventListener("click", startCurrentFocusTimer);
+document
   .getElementById("focusDurationOptions")
   .addEventListener("click", (event) => {
     const button = event.target.closest("[data-focus-duration]");
     if (button) setSelectedFocusDuration(button.dataset.focusDuration);
   });
+
+subtaskListContainer.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-subtask-action]");
+  if (!button) return;
+  const action = button.dataset.subtaskAction;
+  const id = Number(button.dataset.subtaskId);
+  if (action === "toggle") {
+    toggleSubtask(id, button.dataset.subtaskStatus);
+  } else if (action === "edit") {
+    openEditSubtaskModal(id);
+  } else if (action === "delete") {
+    requestDeleteSubtask(id);
+  } else if (action === "move-up") {
+    moveSubtask(id, taskId, -1);
+  } else if (action === "move-down") {
+    moveSubtask(id, taskId, 1);
+  }
+});
+
 setSelectedFocusDuration(selectedFocusDuration);
 
 async function loadPage() {
+  if (!currentUser) return;
   if (!Number.isSafeInteger(taskId) || taskId <= 0) {
     showToast("Tugas tidak ditemukan.", "error");
     window.location.href = "dashboard.html";
     return;
   }
 
-  const { data: task, error } = await db
-    .from("tasks")
-    .select("*")
-    .eq("task_id", taskId)
-    .single();
+  let task = null;
+  let error = null;
+  try {
+    const res = await db
+      .from("tasks")
+      .select("*")
+      .eq("task_id", taskId)
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
+    task = res.data;
+    error = res.error;
+  } catch (err) {
+    error = err;
+  }
 
   if (error || !task) {
     if (error) console.error("Gagal memuat tugas:", error);
@@ -87,125 +147,285 @@ async function loadPage() {
     return;
   }
 
+  currentTask = task;
   renderTaskDetails(task);
-  if (task.status === "Terkumpul") {
-    showTaskSubmitted(task.updated_at ? new Date(task.updated_at) : null);
+
+  if (window.NH_STATUS.isTaskSubmitted(task.status)) {
+    showTaskSubmitted();
     return;
   }
 
   document.getElementById("taskSubmittedBanner").classList.add("hidden");
-  await renderAdhdView();
+  document.getElementById("subtasksWorkspace").classList.remove("hidden");
+  const submitButtons = [
+    document.getElementById("submitTaskButton"),
+    document.getElementById("normalSubmitTaskButton"),
+  ];
+  submitButtons.forEach((btn) => {
+    btn.hidden = false;
+    btn.disabled = false;
+  });
 
   const isAdhdMode = localStorage.getItem("adhdMode") === "on";
-  if (isAdhdMode) {
-    document.getElementById("normalDetailView").classList.add("hidden");
-    document.getElementById("adhdDetailView").classList.remove("hidden");
-  } else {
-    document.getElementById("normalDetailView").classList.remove("hidden");
-    document.getElementById("adhdDetailView").classList.add("hidden");
-  }
+  document.getElementById("normalDetailView").classList.toggle("hidden", isAdhdMode);
+  document.getElementById("adhdDetailView").classList.toggle("hidden", !isAdhdMode);
+  document.getElementById("fabTimer").classList.toggle("hidden", !isAdhdMode);
+
+  await renderSubtasksSection();
 }
 
 window.loadPage = loadPage;
 
+function toLocalDateTimeInputValue(isoValue) {
+  if (!isoValue) return "";
+  const date = new Date(isoValue);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function renderTaskDetails(task) {
   currentTaskName = task.nama_tugas;
+  const statusKey = window.NH_STATUS.normalizeTask(task.status);
+  const statusLabel = window.NH_STATUS.getTaskLabel(statusKey);
+
   document.getElementById("breadcrumbTitle").textContent = task.nama_tugas;
   document.getElementById("taskTitle").textContent = task.nama_tugas;
   document.getElementById("adhdTaskTitle").textContent = task.nama_tugas;
-  document.getElementById("taskIdDisplay").textContent =
-    `Tugas #${task.task_id}`;
+  document.getElementById("taskIdDisplay").textContent = `Tugas #${task.task_id}`;
   document.getElementById("taskDescription").textContent =
     task.deskripsi || "Tidak ada petunjuk pengerjaan.";
+  document.getElementById("adhdTaskDescription").textContent =
+    task.deskripsi || "";
 
-  const personalDeadlineText =
-    document.getElementById("personalDeadlineText");
+  ["normalTaskStatusBadge", "adhdTaskStatusBadge"].forEach((badgeId) => {
+    const badge = document.getElementById(badgeId);
+    if (!badge) return;
+    badge.className = `status-badge status-badge--${statusKey}`;
+    badge.textContent = statusLabel;
+  });
+
+  const personalDeadlineText = document.getElementById("personalDeadlineText");
   if (task.deadline) {
     const date = new Date(task.deadline);
-    currentTaskDeadline = date.toISOString().slice(0, 10);
-    const formattedDeadline = date.toLocaleDateString("id-ID", {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    document.getElementById("taskDeadline").textContent =
-      formattedDeadline + " WIB";
-    personalDeadlineText.textContent = date.toLocaleDateString("id-ID", {
+    currentTaskDeadlineLocal = toLocalDateTimeInputValue(task.deadline);
+    const formattedDeadline = date.toLocaleString("id-ID", {
       weekday: "long",
       year: "numeric",
       month: "long",
       day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
     });
+    document.getElementById("taskDeadline").textContent = `${formattedDeadline} WIB`;
+    personalDeadlineText.textContent = `${formattedDeadline} WIB`;
   } else {
-    currentTaskDeadline = "";
-    document.getElementById("taskDeadline").textContent = "-";
+    currentTaskDeadlineLocal = "";
+    document.getElementById("taskDeadline").textContent = "Belum ditentukan";
     personalDeadlineText.textContent = "Belum ditentukan";
   }
 }
 
+function openEditTaskModal() {
+  if (!currentTask || !currentUser) return;
+  const currentStatus = window.NH_STATUS.normalizeTask(currentTask.status);
+
+  window.showFormModal(
+    "Edit tugas",
+    [
+      {
+        name: "nama_tugas",
+        label: "Nama tugas",
+        type: "text",
+        required: true,
+        maxLength: 150,
+        value: currentTask.nama_tugas,
+      },
+      {
+        name: "deskripsi",
+        label: "Petunjuk pengerjaan (opsional)",
+        type: "textarea",
+        rows: 3,
+        maxLength: 1000,
+        value: currentTask.deskripsi || "",
+      },
+      {
+        name: "deadline",
+        label: "Batas waktu (opsional)",
+        type: "datetime-local",
+        value: currentTaskDeadlineLocal,
+      },
+      {
+        name: "status",
+        label: "Status tugas",
+        type: "select",
+        value: currentStatus,
+        options: [
+          { value: "pending", label: "Belum mulai" },
+          { value: "in_progress", label: "Sedang dikerjakan" },
+          { value: "completed", label: "Selesai" },
+          { value: "submitted", label: "Dikumpulkan" },
+        ],
+      },
+    ],
+    async (values, showFormError) => {
+      let deadlineIso = null;
+      if (values.deadline) {
+        const parsed = new Date(values.deadline);
+        if (Number.isNaN(parsed.getTime())) {
+          showFormError("Format tanggal batas waktu tidak valid.");
+          return false;
+        }
+        deadlineIso = parsed.toISOString();
+      }
+
+      const { data, error } = await db
+        .from("tasks")
+        .update({
+          nama_tugas: values.nama_tugas,
+          deskripsi: values.deskripsi || null,
+          deadline: deadlineIso,
+          status: window.NH_STATUS.normalizeTask(values.status),
+        })
+        .eq("task_id", taskId)
+        .eq("user_id", currentUser.id)
+        .select("task_id")
+        .maybeSingle();
+
+      if (error || !data) {
+        console.error("Gagal memperbarui tugas:", error);
+        showFormError("Tugas tidak dapat diperbarui. Silakan coba lagi.");
+        return false;
+      }
+
+      showToast("Perubahan tugas berhasil disimpan.", "success");
+      await loadPage();
+      return true;
+    },
+    { submitLabel: "Simpan perubahan", savingLabel: "Menyimpan…" },
+  );
+}
+
 function editPersonalDeadline() {
-  showPrompt(
-    "Ubah target pribadi",
-    currentTaskDeadline || "YYYY-MM-DD",
-    async (value) => {
-      const dateInput = value.trim();
-      if (!dateInput) return;
-
-      const dateParts = dateInput.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      if (!dateParts) {
-        showToast("Gunakan format tanggal YYYY-MM-DD.", "error");
-        return;
-      }
-      const [, yearText, monthText, dayText] = dateParts;
-      const year = Number(yearText);
-      const month = Number(monthText);
-      const day = Number(dayText);
-      const parsedDate = new Date(year, month - 1, day);
-      if (
-        parsedDate.getFullYear() !== year ||
-        parsedDate.getMonth() !== month - 1 ||
-        parsedDate.getDate() !== day
-      ) {
-        showToast("Tanggal yang dimasukkan tidak valid.", "error");
-        return;
+  if (!currentTask || !currentUser) return;
+  window.showFormModal(
+    "Ubah batas waktu tugas",
+    [
+      {
+        name: "deadline",
+        label: "Tanggal dan jam batas waktu",
+        type: "datetime-local",
+        value: currentTaskDeadlineLocal,
+        hint: "Kosongkan bila ingin menghapus batas waktu.",
+      },
+    ],
+    async (values, showFormError) => {
+      let deadlineIso = null;
+      if (values.deadline) {
+        const parsed = new Date(values.deadline);
+        if (Number.isNaN(parsed.getTime())) {
+          showFormError("Tanggal batas waktu tidak valid.");
+          return false;
+        }
+        deadlineIso = parsed.toISOString();
       }
 
+      const { data, error } = await db
+        .from("tasks")
+        .update({ deadline: deadlineIso })
+        .eq("task_id", taskId)
+        .eq("user_id", currentUser.id)
+        .select("task_id")
+        .maybeSingle();
+
+      if (error || !data) {
+        console.error("Gagal memperbarui batas waktu:", error);
+        showFormError("Batas waktu tidak dapat diperbarui.");
+        return false;
+      }
+
+      showToast("Batas waktu tugas berhasil diperbarui.", "success");
+      await loadPage();
+      return true;
+    },
+    { submitLabel: "Simpan batas waktu", savingLabel: "Menyimpan…" },
+  );
+}
+
+async function requestDeleteTask() {
+  if (!currentTask || !currentUser) return;
+
+  try {
+    const { count, error } = await db
+      .from("subtasks")
+      .select("subtask_id", { count: "exact", head: true })
+      .eq("task_id", taskId);
+    if (error) throw error;
+
+    if ((count || 0) > 0) {
+      window.showInfoModal(
+        "Tugas tidak dapat dihapus",
+        `Tugas "${currentTaskName}" masih memiliki ${count} langkah kecil. Hapus seluruh langkah kecil terlebih dahulu sebelum menghapus tugas ini (aturan RESTRICT).`,
+      );
+      return;
+    }
+  } catch (error) {
+    console.error("Gagal memeriksa subtugas sebelum hapus:", error);
+    showToast("Tidak dapat memeriksa langkah kecil sebelum menghapus.", "error");
+    return;
+  }
+
+  window.showConfirm(
+    "Hapus tugas",
+    `Tugas "${currentTaskName}" akan dihapus secara permanen. Lanjutkan?`,
+    async () => {
       try {
         const { data, error } = await db
           .from("tasks")
-          .update({ deadline: dateInput })
+          .delete()
           .eq("task_id", taskId)
+          .eq("user_id", currentUser.id)
           .select("task_id")
           .maybeSingle();
-        if (error) throw error;
+
+        if (error) {
+          if (error.code === "23503") {
+            window.showInfoModal(
+              "Tugas tidak dapat dihapus",
+              "Tugas masih memiliki langkah kecil. Hapus semua langkah kecil terlebih dahulu.",
+            );
+            return;
+          }
+          throw error;
+        }
         if (!data) {
-          throw new Error("Tugas tidak ditemukan atau tidak dapat diperbarui.");
+          throw new Error("Tugas tidak ditemukan atau sudah dihapus.");
         }
 
-        showToast("Target pribadi berhasil diperbarui.", "success");
-        await loadPage();
+        showToast("Tugas berhasil dihapus.", "success");
+        window.setTimeout(() => {
+          window.location.href = "dashboard.html";
+        }, 600);
       } catch (error) {
-        console.error("Gagal memperbarui target pribadi:", error);
-        showToast("Target pribadi tidak dapat diperbarui: " + error.message, "error");
+        console.error("Gagal menghapus tugas:", error);
+        showToast("Tugas belum dapat dihapus. Silakan coba lagi.", "error");
       }
     },
+    { destructive: true, confirmLabel: "Ya, Hapus Tugas" },
   );
 }
 
 function submitTask() {
   if (isSubmittingTask) return;
   showConfirm(
-    "Kumpulkan tugas",
-    "Apakah Anda yakin ingin mengunggah dan mengumpulkan tugas ini?",
+    "Tandai tugas dikumpulkan",
+    "Status tugas akan berubah menjadi dikumpulkan.",
     submitTaskConfirmed,
   );
 }
 
 async function submitTaskConfirmed() {
-  if (isSubmittingTask) return;
+  if (isSubmittingTask || !currentUser) return;
   isSubmittingTask = true;
   const submitButtons = [
     document.getElementById("submitTaskButton"),
@@ -215,52 +435,37 @@ async function submitTaskConfirmed() {
     button.disabled = true;
   });
 
-  let result;
   try {
-    result = await db
+    const { data, error } = await db
       .from("tasks")
-      .update({ status: "Terkumpul" })
+      .update({ status: "submitted" })
       .eq("task_id", taskId)
+      .eq("user_id", currentUser.id)
       .select("task_id, status")
       .maybeSingle();
+
+    if (error) throw error;
+    if (!data || data.status !== "submitted") {
+      throw new Error("Tugas tidak ditemukan atau status belum diperbarui.");
+    }
+
+    showTaskSubmitted();
+    localStorage.removeItem("activeTask");
+    showToast("Status tugas diperbarui menjadi dikumpulkan.", "success");
+    window.setTimeout(() => {
+      window.location.href = "dashboard.html";
+    }, 900);
   } catch (error) {
     console.error("Gagal mengumpulkan tugas:", error);
-    showToast("Tugas belum dapat dikumpulkan: " + error.message, "error");
+    showToast("Tugas belum dapat dikumpulkan. Silakan coba lagi.", "error");
     isSubmittingTask = false;
     submitButtons.forEach((button) => {
       button.disabled = false;
     });
-    return;
   }
-
-  const { data, error } = result;
-  if (error) {
-    console.error("Gagal mengumpulkan tugas:", error);
-    showToast("Tugas belum dapat dikumpulkan: " + error.message, "error");
-    isSubmittingTask = false;
-    submitButtons.forEach((button) => {
-      button.disabled = false;
-    });
-    return;
-  }
-  if (!data || data.status !== "Terkumpul") {
-    showToast("Tugas tidak ditemukan atau statusnya belum berhasil diperbarui.", "error");
-    isSubmittingTask = false;
-    submitButtons.forEach((button) => {
-      button.disabled = false;
-    });
-    return;
-  }
-
-  showTaskSubmitted(new Date());
-  localStorage.removeItem("activeTask");
-  showToast("Tugas berhasil dikumpulkan!", "success");
-  window.setTimeout(() => {
-    window.location.href = "dashboard.html";
-  }, 1000);
 }
 
-function showTaskSubmitted(submittedAt) {
+function showTaskSubmitted() {
   const uploadButtons = [
     document.getElementById("submitTaskButton"),
     document.getElementById("normalSubmitTaskButton"),
@@ -277,63 +482,262 @@ function showTaskSubmitted(submittedAt) {
 
   document.getElementById("normalDetailView").classList.add("hidden");
   document.getElementById("adhdDetailView").classList.add("hidden");
+  document.getElementById("subtasksWorkspace").classList.add("hidden");
   document.getElementById("fabTimer").classList.add("hidden");
   document.getElementById("taskSubmittedBanner").classList.remove("hidden");
 
-  const submittedAtText = document.getElementById("taskSubmittedAt");
-  const hasValidTimestamp =
-    submittedAt instanceof Date && !Number.isNaN(submittedAt.getTime());
-  submittedAtText.textContent = hasValidTimestamp
-    ? `Tugas telah dikumpulkan pada ${submittedAt.toLocaleString("id-ID", {
-        dateStyle: "long",
-        timeStyle: "short",
-      })}.`
-    : "Tugas telah dikumpulkan.";
+  document.getElementById("taskSubmittedAt").textContent =
+    `Tugas "${currentTaskName}" berstatus dikumpulkan.`;
 }
 
 function addSubtask() {
-  showPrompt("Tambah langkah", "Nama langkah kecil baru...", insertSubtask);
-}
-
-async function insertSubtask(value) {
-  const title = value.trim();
-  if (!title) return;
-  const lastOrder = currentSubtasks.reduce(
-    (maximum, subtask) => Math.max(maximum, subtask.urutan),
-    0,
-  );
-  let result;
-  try {
-    result = await db.from("subtasks").insert([
+  window.showFormModal(
+    "Tambah langkah kecil",
+    [
       {
-        task_id: taskId,
-        nama_subtugas: title,
-        status: "Belum Selesai",
-        urutan: lastOrder + 1,
+        name: "nama_subtugas",
+        label: "Nama langkah kecil",
+        type: "text",
+        required: true,
+        maxLength: 150,
+        placeholder: "Contoh: Baca rubrik penilaian tugas",
       },
-    ]);
-  } catch (error) {
-    console.error("Gagal menambahkan langkah kecil:", error);
-    showToast("Langkah kecil tidak dapat ditambahkan: " + error.message, "error");
-    return;
-  }
+    ],
+    async (values, showFormError) => {
+      const lastOrder = currentSubtasks.reduce(
+        (maximum, subtask) => Math.max(maximum, subtask.urutan),
+        0,
+      );
+      const { data, error } = await db
+        .from("subtasks")
+        .insert([
+          {
+            task_id: taskId,
+            nama_subtugas: values.nama_subtugas,
+            status: "pending",
+            urutan: lastOrder + 1,
+          },
+        ])
+        .select("subtask_id")
+        .single();
 
-  const { error } = result;
-  if (error) {
-    console.error("Gagal menambahkan langkah kecil:", error);
-    showToast("Langkah kecil tidak dapat ditambahkan: " + error.message, "error");
-    return;
-  }
+      if (error || !data) {
+        console.error("Gagal menambahkan langkah kecil:", error);
+        showFormError("Langkah kecil tidak dapat ditambahkan.");
+        return false;
+      }
 
-  await renderAdhdView();
-  showToast("Langkah kecil berhasil ditambahkan.", "success");
+      showToast("Langkah kecil berhasil ditambahkan.", "success");
+      await renderSubtasksSection();
+      return true;
+    },
+    { submitLabel: "Tambah langkah", savingLabel: "Menyimpan…" },
+  );
 }
 
-async function renderAdhdView() {
-  const container = document.getElementById("subtaskListContainer");
+function openEditSubtaskModal(subtaskId) {
+  const target = currentSubtasks.find((item) => item.id === subtaskId);
+  if (!target) return;
+
+  window.showFormModal(
+    "Edit langkah kecil",
+    [
+      {
+        name: "nama_subtugas",
+        label: "Nama langkah kecil",
+        type: "text",
+        required: true,
+        maxLength: 150,
+        value: target.text,
+      },
+      {
+        name: "status",
+        label: "Status langkah",
+        type: "select",
+        value: target.status,
+        options: [
+          { value: "pending", label: "Belum selesai" },
+          { value: "completed", label: "Selesai" },
+        ],
+      },
+    ],
+    async (values, showFormError) => {
+      const { data, error } = await db
+        .from("subtasks")
+        .update({
+          nama_subtugas: values.nama_subtugas,
+          status: window.NH_STATUS.normalizeSubtask(values.status),
+        })
+        .eq("subtask_id", subtaskId)
+        .eq("task_id", taskId)
+        .select("subtask_id")
+        .maybeSingle();
+
+      if (error || !data) {
+        console.error("Gagal mengubah langkah kecil:", error);
+        showFormError("Langkah kecil tidak dapat diperbarui.");
+        return false;
+      }
+
+      showToast("Langkah kecil berhasil diperbarui.", "success");
+      await renderSubtasksSection();
+      return true;
+    },
+    { submitLabel: "Simpan perubahan", savingLabel: "Menyimpan…" },
+  );
+}
+
+function requestDeleteSubtask(subtaskId) {
+  const target = currentSubtasks.find((item) => item.id === subtaskId);
+  if (!target) return;
+
+  window.showConfirm(
+    "Hapus langkah kecil",
+    `Hapus langkah "${target.text}" dari tugas ini?`,
+    async () => {
+      try {
+        const { data, error } = await db
+          .from("subtasks")
+          .delete()
+          .eq("subtask_id", subtaskId)
+          .eq("task_id", taskId)
+          .select("subtask_id")
+          .maybeSingle();
+
+        if (error) throw error;
+        if (!data) {
+          throw new Error("Langkah tidak ditemukan.");
+        }
+
+        showToast("Langkah kecil berhasil dihapus.", "success");
+        await renderSubtasksSection();
+      } catch (error) {
+        console.error("Gagal menghapus langkah kecil:", error);
+        showToast("Langkah kecil belum dapat dihapus.", "error");
+      }
+    },
+    { destructive: true, confirmLabel: "Ya, Hapus" },
+  );
+}
+
+function buildLocalDraftSuggestions(taskTitle, taskDescription) {
+  const shortTitle = (taskTitle || "tugas ini").trim().slice(0, 60);
+  const hasDesc = Boolean(taskDescription && taskDescription.trim().length > 0);
+  return [
+    `Tinjau instruksi dan target untuk ${shortTitle}`,
+    hasDesc
+      ? "Catat poin penting dari petunjuk pengerjaan"
+      : "Tentukan hasil akhir yang ingin dicapai",
+    "Kerjakan bagian pertama selama 1 sesi fokus",
+    "Periksa kembali kelengkapan hasil sebelum dikumpulkan",
+  ];
+}
+
+function openSuggestionPreview() {
+  const suggestions = buildLocalDraftSuggestions(
+    currentTask?.nama_tugas,
+    currentTask?.deskripsi,
+  );
+  previewSuggestions = suggestions.map((text, idx) => ({
+    key: idx,
+    checked: true,
+    text,
+  }));
+  renderSuggestionPreview();
+  aiPreviewSection.classList.remove("hidden");
+  aiPreviewList.querySelector("input[type='text']")?.focus();
+}
+
+function closeSuggestionPreview() {
+  previewSuggestions = [];
+  aiPreviewList.textContent = "";
+  aiPreviewSection.classList.add("hidden");
+}
+
+function renderSuggestionPreview() {
+  aiPreviewList.textContent = "";
+  previewSuggestions.forEach((item, idx) => {
+    const row = document.createElement("div");
+    row.className = "subtask-preview__row";
+
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.id = `previewCheck_${idx}`;
+    check.checked = item.checked;
+    check.setAttribute("aria-label", `Pilih saran langkah ${idx + 1}`);
+    check.addEventListener("change", () => {
+      item.checked = check.checked;
+    });
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = item.text;
+    input.maxLength = 150;
+    input.autocomplete = "off";
+    input.className = "field-control";
+    input.setAttribute("aria-label", `Teks saran langkah ${idx + 1}`);
+    input.addEventListener("input", () => {
+      item.text = input.value;
+    });
+
+    row.append(check, input);
+    aiPreviewList.appendChild(row);
+  });
+}
+
+async function approveSuggestionPreview() {
+  if (isSavingPreview) return;
+  const approved = previewSuggestions
+    .filter((item) => item.checked)
+    .map((item) => item.text.trim())
+    .filter(Boolean);
+
+  if (approved.length === 0) {
+    showToast("Pilih minimal satu langkah yang tidak kosong untuk disimpan.", "error");
+    return;
+  }
+
+  const approveBtn = document.getElementById("approvePreviewButton");
+  isSavingPreview = true;
+  approveBtn.disabled = true;
+  approveBtn.textContent = "Menyimpan…";
+
+  try {
+    let nextOrder = currentSubtasks.reduce(
+      (maximum, subtask) => Math.max(maximum, subtask.urutan),
+      0,
+    );
+    const rows = approved.map((nama_subtugas) => {
+      nextOrder += 1;
+      return {
+        task_id: taskId,
+        nama_subtugas: nama_subtugas.slice(0, 150),
+        status: "pending",
+        urutan: nextOrder,
+      };
+    });
+
+    const { error } = await db.from("subtasks").insert(rows);
+    if (error) throw error;
+
+    closeSuggestionPreview();
+    await renderSubtasksSection();
+    showToast(`${rows.length} langkah yang disetujui berhasil disimpan.`, "success");
+  } catch (error) {
+    console.error("Gagal menyimpan saran langkah:", error);
+    showToast("Saran langkah belum dapat disimpan.", "error");
+  } finally {
+    isSavingPreview = false;
+    approveBtn.disabled = false;
+    approveBtn.textContent = "Simpan langkah terpilih";
+  }
+}
+
+async function renderSubtasksSection() {
+  subtaskListContainer.textContent = "Memuat langkah kecil…";
   const subtasks = await fetchSubtasks();
   if (subtasks === null) {
-    container.textContent =
+    subtaskListContainer.textContent =
       "Langkah kecil tidak dapat dimuat. Silakan coba lagi.";
     document.getElementById("subtaskProgressText").textContent =
       "Progres belum tersedia";
@@ -342,15 +746,13 @@ async function renderAdhdView() {
   }
 
   const normalizedSubtasks = subtasks.map((subtask) => {
+    const status = window.NH_STATUS.normalizeSubtask(subtask.status);
     return {
-      id: Number(subtask.subtask_id ?? subtask.id),
+      id: Number(subtask.subtask_id),
       urutan: Number(subtask.urutan) || 0,
-      text: String(subtask.nama_subtugas ?? subtask.text ?? "Langkah tanpa judul"),
-      desc: String(subtask.deskripsi ?? subtask.desc ?? ""),
-      is_complete:
-        subtask.status === "Selesai" ||
-        subtask.is_complete === true ||
-        subtask.completed === true,
+      text: String(subtask.nama_subtugas || "Langkah tanpa judul"),
+      status,
+      is_complete: status === "completed",
     };
   });
 
@@ -360,7 +762,7 @@ async function renderAdhdView() {
     )
   ) {
     console.error("Data subtugas memiliki subtask_id yang tidak valid.");
-    container.textContent = "Data langkah kecil tidak valid.";
+    subtaskListContainer.textContent = "Data langkah kecil tidak valid.";
     document.getElementById("subtaskProgressText").textContent =
       "Progres belum tersedia";
     document.getElementById("startFocusButton").disabled = true;
@@ -375,38 +777,12 @@ async function fetchSubtasks() {
     .from("subtasks")
     .select("*")
     .eq("task_id", taskId)
-    .order("urutan", { ascending: true });
+    .order("urutan", { ascending: true })
+    .order("subtask_id", { ascending: true });
 
   if (error) {
     console.error("Gagal memuat subtugas:", error);
     return null;
-  }
-
-  if (subtasks.length === 0 && !hasAttemptedSubtaskSeed) {
-    hasAttemptedSubtaskSeed = true;
-    const seedSubtasks = [
-      "Baca instruksi",
-      "Eksplorasi data",
-      "Bangun model",
-      "Evaluasi",
-      "Tulis laporan",
-    ].map((nama_subtugas, index) => ({
-      task_id: taskId,
-      nama_subtugas,
-      status: "Belum Selesai",
-      urutan: index + 1,
-    }));
-    const { error: insertError } = await db
-      .from("subtasks")
-      .insert(seedSubtasks);
-
-    if (insertError) {
-      hasAttemptedSubtaskSeed = false;
-      console.error("Gagal membuat subtugas awal:", insertError);
-      return null;
-    }
-
-    return fetchSubtasks();
   }
 
   return subtasks || [];
@@ -426,15 +802,41 @@ function escapeHtml(value) {
 }
 
 function renderSubtasks(subtasks) {
-  const container = document.getElementById("subtaskListContainer");
   const progressText = document.getElementById("subtaskProgressText");
   const currentStepNumber = document.getElementById("currentStepNumber");
   const startFocusButton = document.getElementById("startFocusButton");
   currentSubtasks = subtasks;
-  container.innerHTML = "";
+  subtaskListContainer.textContent = "";
 
   if (subtasks.length === 0) {
-    container.textContent = "Belum ada langkah kecil.";
+    const emptyBox = document.createElement("div");
+    emptyBox.className = "empty-state";
+    const emptyTitle = document.createElement("p");
+    emptyTitle.className = "empty-state__title";
+    emptyTitle.textContent = "Belum ada langkah kecil untuk tugas ini.";
+    const emptyHint = document.createElement("p");
+    emptyHint.className = "empty-state__text";
+    emptyHint.textContent =
+      "Tambahkan langkah secara manual atau buat draf saran untuk ditinjau terlebih dahulu.";
+    const emptyActions = document.createElement("div");
+    emptyActions.className = "empty-state__actions";
+
+    const manualBtn = document.createElement("button");
+    manualBtn.type = "button";
+    manualBtn.className = "ui-button ui-button--primary";
+    manualBtn.textContent = "Tambah langkah manual";
+    manualBtn.addEventListener("click", addSubtask);
+
+    const previewBtn = document.createElement("button");
+    previewBtn.type = "button";
+    previewBtn.className = "ui-button ui-button--secondary";
+    previewBtn.textContent = "Buat saran langkah (preview)";
+    previewBtn.addEventListener("click", openSuggestionPreview);
+
+    emptyActions.append(manualBtn, previewBtn);
+    emptyBox.append(emptyTitle, emptyHint, emptyActions);
+    subtaskListContainer.appendChild(emptyBox);
+
     progressText.textContent = "0 dari 0 selesai (0%)";
     currentStepNumber.textContent = "0";
     startFocusButton.disabled = true;
@@ -450,58 +852,53 @@ function renderSubtasks(subtasks) {
     ? String(subtasks.indexOf(currentSubtask) + 1)
     : String(subtasks.length);
   startFocusButton.disabled = !currentSubtask;
+  startFocusButton.hidden = false;
 
   subtasks.forEach((subtask, index) => {
     const safeText = escapeHtml(subtask.text);
-    const safeDescription = escapeHtml(subtask.desc);
     const duration = escapeHtml(getSelectedFocusDuration());
     const isCurrent = currentSubtask && subtask.id === currentSubtask.id;
     const reorderControls = renderReorderControls(subtask, index, subtasks.length);
 
-    let html;
-    if (subtask.is_complete) {
-      html = `
-        <div class="flex items-start gap-4 p-4 rounded-xl opacity-60">
-          <button type="button" aria-label="Kembalikan langkah ke belum selesai" aria-pressed="true" class="w-6 h-6 rounded-full bg-green-500 text-white mt-1 flex-shrink-0 hover:bg-green-600" onclick="toggleSubtask(${subtask.id}, 'Selesai')">✔</button>
-          <div class="flex-grow min-w-0">
-            <p class="font-bold text-slate-700 line-through">${index + 1}. ${safeText}</p>
-            <p class="text-xs text-slate-500 mt-1">Selesai</p>
-          </div>
-          <div class="flex items-center gap-3">
-            <div data-subtask-duration class="text-sm font-medium text-slate-500">${duration} menit</div>
-            ${reorderControls}
-          </div>
-        </div>`;
-    } else if (isCurrent) {
-      html = `
-        <div class="flex items-start gap-4 p-6 rounded-xl bg-white border-2 border-slate-100 shadow-lg relative overflow-hidden">
-          <button type="button" aria-label="Tandai langkah selesai" aria-pressed="false" class="w-6 h-6 rounded-full border-2 border-slate-300 mt-1 flex-shrink-0 hover:border-blue-500" onclick="toggleSubtask(${subtask.id}, 'Belum Selesai')"></button>
-          <div class="flex-grow min-w-0">
-            <div class="flex items-center gap-2 mb-1">
-              <span class="text-xs font-bold text-blue-600 tracking-widest uppercase">Fokus Sekarang</span>
-              <span data-subtask-duration data-focus-duration-prefix="true" class="text-xs text-slate-400">⏱ ${duration} menit</span>
-            </div>
-            <p class="font-bold text-slate-800 text-lg">${index + 1}. ${safeText}</p>
-            <p class="text-sm text-slate-600 mt-2">${safeDescription}</p>
-          </div>
-          ${reorderControls}
-        </div>`;
-    } else {
-      html = `
-        <div class="flex items-start gap-4 p-4 rounded-xl opacity-70">
-          <button type="button" aria-label="Tandai langkah selesai" aria-pressed="false" class="w-6 h-6 rounded-full border-2 border-slate-300 mt-1 flex-shrink-0 hover:border-blue-500" onclick="toggleSubtask(${subtask.id}, 'Belum Selesai')"></button>
-          <div class="flex-grow min-w-0">
-            <p class="font-bold text-slate-700">${index + 1}. ${safeText}</p>
-            <p class="text-sm text-slate-500 mt-1">${safeDescription}</p>
-          </div>
-          <div class="flex items-center gap-3">
-            <div data-subtask-duration class="text-sm font-medium text-slate-500">${duration} menit</div>
-            ${reorderControls}
-          </div>
-        </div>`;
-    }
+    const rowClasses = subtask.is_complete
+      ? "subtask-row subtask-row--done"
+      : isCurrent
+        ? "subtask-row subtask-row--current"
+        : "subtask-row";
 
-    container.insertAdjacentHTML("beforeend", html);
+    const toggleButton = subtask.is_complete
+      ? `<button type="button" data-subtask-action="toggle" data-subtask-id="${subtask.id}" data-subtask-status="completed" aria-label="Kembalikan ${safeText} ke belum selesai" aria-pressed="true" class="subtask-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>`
+      : `<button type="button" data-subtask-action="toggle" data-subtask-id="${subtask.id}" data-subtask-status="pending" aria-label="Tandai ${safeText} selesai" aria-pressed="false" class="subtask-toggle"></button>`;
+
+    const bodyMarkup = subtask.is_complete
+      ? `<p class="subtask-title">${index + 1}. ${safeText}</p>
+         <p class="subtask-meta">Selesai</p>`
+      : isCurrent
+        ? `<div class="task-row__top" style="margin-bottom: 0.25rem">
+             <span class="tag">Fokus sekarang</span>
+             <span class="subtask-meta" data-subtask-duration style="margin-top: 0">${duration} menit</span>
+           </div>
+           <p class="subtask-title">${index + 1}. ${safeText}</p>`
+        : `<p class="subtask-title">${index + 1}. ${safeText}</p>
+           <p class="subtask-meta"><span data-subtask-duration>${duration} menit</span></p>`;
+
+    const actionControls = `
+      <div class="subtask-actions">
+        <button type="button" data-subtask-action="edit" data-subtask-id="${subtask.id}" aria-label="Edit langkah ${safeText}" class="ui-button ui-button--secondary ui-button--sm">Edit</button>
+        <button type="button" data-subtask-action="delete" data-subtask-id="${subtask.id}" aria-label="Hapus langkah ${safeText}" class="ui-button ui-button--danger ui-button--sm">Hapus</button>
+        ${reorderControls}
+      </div>`;
+
+    const html = `
+      <div class="${rowClasses}" role="listitem">
+        ${toggleButton}
+        <div class="subtask-body">
+          ${bodyMarkup}
+        </div>
+        ${actionControls}
+      </div>`;
+
+    subtaskListContainer.insertAdjacentHTML("beforeend", html);
   });
 }
 
@@ -518,14 +915,6 @@ function setSelectedFocusDuration(value) {
     .querySelectorAll("[data-focus-duration]")
     .forEach((button) => {
       const active = Number(button.dataset.focusDuration) === duration;
-      button.classList.toggle("bg-blue-600", active);
-      button.classList.toggle("text-white", active);
-      button.classList.toggle("border-blue-600", active);
-      button.classList.toggle("hover:bg-blue-700", active);
-      button.classList.toggle("bg-slate-100", !active);
-      button.classList.toggle("text-slate-600", !active);
-      button.classList.toggle("border-transparent", !active);
-      button.classList.toggle("hover:bg-slate-200", !active);
       button.setAttribute("aria-pressed", String(active));
     });
   updateSubtaskDurationLabels();
@@ -534,37 +923,38 @@ function setSelectedFocusDuration(value) {
 function updateSubtaskDurationLabels() {
   const selectedDuration = getSelectedFocusDuration();
   document.querySelectorAll("[data-subtask-duration]").forEach((label) => {
-    const prefix = label.dataset.focusDurationPrefix === "true" ? "⏱ " : "";
-    label.textContent = `${prefix}${selectedDuration} menit`;
+    label.textContent = `${selectedDuration} menit`;
   });
 }
 
 function renderReorderControls(subtask, index, total) {
   const upDisabled = index === 0;
   const downDisabled = index === total - 1;
+  const safeText = escapeHtml(subtask.text);
   return `
-    <div class="flex flex-col gap-1 shrink-0">
+    <div class="reorder-group">
       <button
         type="button"
-        aria-label="Pindahkan langkah ke atas"
+        data-subtask-action="move-up"
+        data-subtask-id="${subtask.id}"
+        aria-label="Pindahkan langkah ${safeText} ke atas"
         title="Pindahkan ke atas"
         ${upDisabled ? "disabled" : ""}
-        class="rounded-md px-1 text-sm hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed"
-        onclick="moveSubtask(${subtask.id}, ${taskId}, -1)"
-      >⬆️</button>
+        class="reorder-button"
+      >↑</button>
       <button
         type="button"
-        aria-label="Pindahkan langkah ke bawah"
+        data-subtask-action="move-down"
+        data-subtask-id="${subtask.id}"
+        aria-label="Pindahkan langkah ${safeText} ke bawah"
         title="Pindahkan ke bawah"
         ${downDisabled ? "disabled" : ""}
-        class="rounded-md px-1 text-sm hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed"
-        onclick="moveSubtask(${subtask.id}, ${taskId}, 1)"
-      >⬇️</button>
+        class="reorder-button"
+      >↓</button>
     </div>`;
 }
 
-let isReorderingSubtasks = false;
-window.moveSubtask = async (subtask_id, target_task_id, direction) => {
+async function moveSubtask(subtask_id, target_task_id, direction) {
   if (
     !Number.isSafeInteger(subtask_id) ||
     subtask_id <= 0 ||
@@ -609,7 +999,7 @@ window.moveSubtask = async (subtask_id, target_task_id, direction) => {
     await updateOrder(neighbor.id, currentOrder);
     neighborMoved = true;
     await updateOrder(subtask_id, neighborOrder);
-    await renderAdhdView();
+    await renderSubtasksSection();
     showToast("Urutan langkah berhasil diperbarui.", "success");
   } catch (error) {
     if (neighborMoved) {
@@ -627,13 +1017,13 @@ window.moveSubtask = async (subtask_id, target_task_id, direction) => {
       }
     }
     console.error("Gagal mengubah urutan subtugas:", error);
-    showToast("Urutan langkah tidak dapat diubah: " + error.message, "error");
+    showToast("Urutan langkah tidak dapat diubah.", "error");
   } finally {
     isReorderingSubtasks = false;
   }
-};
+}
 
-window.startCurrentFocusTimer = () => {
+function startCurrentFocusTimer() {
   const currentSubtask = currentSubtasks.find((subtask) => !subtask.is_complete);
   if (!currentSubtask) {
     showToast("Belum ada langkah kecil yang bisa difokuskan.", "error");
@@ -650,22 +1040,18 @@ window.startCurrentFocusTimer = () => {
     duration: String(duration),
   });
   window.location.href = `timer.html?${params.toString()}`;
-};
+}
 
-window.toggleSubtask = async (id, currentStatus) => {
+async function toggleSubtask(id, currentStatus) {
   if (!Number.isSafeInteger(id) || id <= 0) {
     showToast("ID subtugas tidak valid.", "error");
     return;
   }
-  if (currentStatus !== "Selesai" && currentStatus !== "Belum Selesai") {
-    showToast("Status subtugas tidak valid.", "error");
-    return;
-  }
+  const normalizedCurrent = window.NH_STATUS.normalizeSubtask(currentStatus);
   if (pendingSubtaskUpdates.has(id)) return;
 
   pendingSubtaskUpdates.add(id);
-  const newStatus =
-    currentStatus === "Selesai" ? "Belum Selesai" : "Selesai";
+  const newStatus = normalizedCurrent === "completed" ? "pending" : "completed";
 
   try {
     const { data, error } = await db
@@ -673,7 +1059,7 @@ window.toggleSubtask = async (id, currentStatus) => {
       .update({ status: newStatus })
       .eq("subtask_id", id)
       .eq("task_id", taskId)
-      .eq("status", currentStatus)
+      .eq("status", normalizedCurrent)
       .select("subtask_id")
       .maybeSingle();
 
@@ -682,11 +1068,11 @@ window.toggleSubtask = async (id, currentStatus) => {
       throw new Error("Langkah tidak ditemukan atau tidak dapat diperbarui.");
     }
 
-    await renderAdhdView();
+    await renderSubtasksSection();
   } catch (error) {
     console.error("Gagal mengubah status subtugas:", error);
-    showToast("Langkah tidak dapat diperbarui: " + error.message, "error");
+    showToast("Langkah tidak dapat diperbarui.", "error");
   } finally {
     pendingSubtaskUpdates.delete(id);
   }
-};
+}

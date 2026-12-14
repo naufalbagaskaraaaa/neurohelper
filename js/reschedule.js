@@ -19,8 +19,14 @@ let scheduleSaved = false;
 
 function setScheduleStatus(message, isError) {
   scheduleStatus.textContent = message;
-  scheduleStatus.classList.remove("hidden", "text-red-600", "text-green-700");
-  scheduleStatus.classList.add(isError ? "text-red-600" : "text-green-700");
+  scheduleStatus.classList.remove(
+    "hidden",
+    "form-error",
+    "alert",
+    "alert--error",
+    "alert--success",
+  );
+  scheduleStatus.classList.add("alert", isError ? "alert--error" : "alert--success");
 }
 
 function clearScheduleStatus() {
@@ -118,7 +124,7 @@ function updateSaveButton() {
 function appendScheduleMessage(message) {
   scheduleOptionsContainer.textContent = "";
   const text = document.createElement("p");
-  text.className = "text-sm text-slate-500";
+  text.className = "toolbar__meta";
   text.textContent = message;
   scheduleOptionsContainer.appendChild(text);
   updateSaveButton();
@@ -172,9 +178,7 @@ function renderScheduleOptions(task, preferredOffset = null) {
     const isAvailable = optionDate > now;
 
     const label = document.createElement("label");
-    label.className = `block relative cursor-pointer ${
-      isAvailable ? "" : "opacity-50 cursor-not-allowed"
-    }`;
+    label.className = "schedule-option";
 
     const input = document.createElement("input");
     input.type = "radio";
@@ -192,30 +196,28 @@ function renderScheduleOptions(task, preferredOffset = null) {
         ? firstAvailableOption
         : selectedOffset === daysBeforeDeadline);
     if (input.checked) firstAvailableOption = false;
-    input.className = "peer sr-only";
+    input.className = "sr-only";
     input.addEventListener("change", () => {
       clearScheduleStatus();
       updateSaveButton();
     });
 
     const card = document.createElement("div");
-    card.className =
-      "p-4 rounded-xl border-2 border-slate-200 bg-white peer-checked:border-blue-600 peer-checked:bg-blue-50 flex justify-between items-center transition-all";
+    card.className = "schedule-option__card";
 
     const choiceText = document.createElement("div");
     const offsetText = document.createElement("p");
-    offsetText.className = "font-bold text-slate-800";
+    offsetText.className = "schedule-option__title";
     offsetText.textContent = `H-${daysBeforeDeadline}`;
     const dateText = document.createElement("p");
-    dateText.className = "text-xs text-slate-500";
+    dateText.className = "schedule-option__date";
     dateText.textContent = formatScheduleDate(optionDate);
     choiceText.append(offsetText, dateText);
     card.appendChild(choiceText);
 
     if (daysBeforeDeadline === 4) {
       const recommended = document.createElement("span");
-      recommended.className =
-        "text-xs font-bold text-blue-800 bg-blue-200 px-2 py-1 rounded";
+      recommended.className = "tag";
       recommended.textContent = "Disarankan";
       card.appendChild(recommended);
     }
@@ -274,7 +276,7 @@ async function loadTaskChoices() {
       .from("tasks")
       .select("task_id, nama_tugas, deadline")
       .eq("user_id", currentUser.id)
-      .or("status.is.null,status.neq.Terkumpul")
+      .or("status.is.null,status.neq.submitted")
       .order("deadline", { ascending: true, nullsFirst: false });
     if (error) throw error;
 
@@ -355,7 +357,7 @@ window.saveSchedule = async () => {
 
   isSavingSchedule = true;
   saveScheduleButton.disabled = true;
-  saveScheduleButtonLabel.textContent = "Menyimpan jadwal...";
+  saveScheduleButtonLabel.textContent = "Menyimpan jadwal…";
   clearScheduleStatus();
 
   try {
@@ -364,7 +366,7 @@ window.saveSchedule = async () => {
       .update({ deadline: scheduleDate.toISOString() })
       .eq("task_id", selectedTask.task_id)
       .eq("user_id", currentUser.id)
-      .or("status.is.null,status.neq.Terkumpul")
+      .or("status.is.null,status.neq.submitted")
       .select("task_id")
       .maybeSingle();
 

@@ -36,14 +36,6 @@ function updateBreakDurationPills() {
     .forEach((button) => {
       const active =
         Number(button.dataset.breakDuration) === selectedBreakDuration;
-      button.classList.toggle("bg-emerald-600", active);
-      button.classList.toggle("border-emerald-600", active);
-      button.classList.toggle("text-white", active);
-      button.classList.toggle("bg-white", !active);
-      button.classList.toggle("border-transparent", !active);
-      button.classList.toggle("text-slate-600", !active);
-      button.classList.toggle("hover:bg-emerald-100", !active);
-      button.classList.toggle("hover:bg-emerald-700", active);
       button.setAttribute("aria-pressed", String(active));
     });
 }
@@ -54,14 +46,6 @@ function updateFocusDurationPills() {
     .forEach((button) => {
       const active =
         Number(button.dataset.focusDuration) === selectedFocusDuration;
-      button.classList.toggle("bg-blue-600", active);
-      button.classList.toggle("border-blue-600", active);
-      button.classList.toggle("text-white", active);
-      button.classList.toggle("bg-white", !active);
-      button.classList.toggle("border-transparent", !active);
-      button.classList.toggle("text-slate-600", !active);
-      button.classList.toggle("hover:bg-blue-100", !active);
-      button.classList.toggle("hover:bg-blue-700", active);
       button.setAttribute("aria-pressed", String(active));
     });
 }
@@ -95,10 +79,9 @@ function showSuccessError(message) {
 
 async function loadSuccessState() {
   try {
-    const { data: sessionData, error: sessionError } =
-      await successDb.auth.getSession();
-    if (sessionError) throw sessionError;
-    const email = sessionData.session?.user?.email || "";
+    const session = await window.requireAppSession(successDb);
+    if (!session) return;
+    const email = session.user?.email || "";
     userNameDisplay.textContent = email.split("@")[0] || "Mahasiswa";
 
     if (!Number.isSafeInteger(taskId) || taskId <= 0) {
@@ -109,9 +92,13 @@ async function loadSuccessState() {
       .from("tasks")
       .select("nama_tugas")
       .eq("task_id", taskId)
+      .eq("user_id", session.user.id)
       .maybeSingle();
     if (taskError) throw taskError;
-    taskName = task?.nama_tugas || "Tugas";
+    if (!task) {
+      throw new Error("Tugas tidak ditemukan atau tidak dapat diakses.");
+    }
+    taskName = task.nama_tugas || "Tugas";
 
     const { data, error: subtasksError } = await successDb
       .from("subtasks")
@@ -121,8 +108,8 @@ async function loadSuccessState() {
     if (subtasksError) throw subtasksError;
 
     const subtasks = data || [];
-    const completedSubtasks = subtasks.filter(
-      (subtask) => subtask.status === "Selesai",
+    const completedSubtasks = subtasks.filter((subtask) =>
+      window.NH_STATUS.isSubtaskCompleted(subtask.status),
     );
     const completedCount = completedSubtasks.length;
     const totalCount = subtasks.length;
@@ -132,7 +119,7 @@ async function loadSuccessState() {
       (subtask) =>
         Number.isSafeInteger(requestedSubtaskId) &&
         String(subtask.subtask_id) === String(requestedSubtaskId) &&
-        subtask.status === "Selesai",
+        window.NH_STATUS.isSubtaskCompleted(subtask.status),
     );
     const completedSubtask =
       requestedCompletedSubtask ||
@@ -142,7 +129,7 @@ async function loadSuccessState() {
       ? subtasks.indexOf(completedSubtask)
       : -1;
     const nextSubtaskIndex = subtasks.findIndex(
-      (subtask) => subtask.status !== "Selesai",
+      (subtask) => !window.NH_STATUS.isSubtaskCompleted(subtask.status),
     );
     nextSubtask =
       nextSubtaskIndex >= 0 ? subtasks[nextSubtaskIndex] : null;

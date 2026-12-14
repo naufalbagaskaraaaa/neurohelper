@@ -44,6 +44,7 @@ const breakDurationControls = document.getElementById(
 );
 const customBreakDuration = document.getElementById("customBreakDuration");
 
+let currentUser = null;
 let taskName = taskParam;
 let subtaskName = subtaskParam;
 let timeLeft = initialDurationSeconds;
@@ -57,8 +58,12 @@ progressCircle.style.strokeDasharray = String(circumference);
 
 function showTimerStatus(message, isError) {
   timerStatus.textContent = message;
-  timerStatus.classList.remove("hidden", "text-red-600", "text-emerald-700");
-  timerStatus.classList.add(isError ? "text-red-600" : "text-emerald-700");
+  timerStatus.classList.remove(
+    "hidden",
+    "timer-status--error",
+    "timer-status--success",
+  );
+  timerStatus.classList.add(isError ? "timer-status--error" : "timer-status--success");
 }
 
 function clearTimerStatus() {
@@ -68,11 +73,18 @@ function clearTimerStatus() {
 
 async function loadTimerContext() {
   try {
+    const session = await window.requireAppSession(timerDb);
+    if (!session) return;
+    currentUser = session.user;
+
+    if (isStandaloneBreak) return;
+
     if (!taskName && Number.isSafeInteger(taskId) && taskId > 0) {
       const { data, error } = await timerDb
         .from("tasks")
         .select("nama_tugas")
         .eq("task_id", taskId)
+        .eq("user_id", currentUser.id)
         .maybeSingle();
       if (error) throw error;
       taskName = data?.nama_tugas || "";
@@ -83,24 +95,24 @@ async function loadTimerContext() {
         .from("subtasks")
         .select("nama_subtugas")
         .eq("subtask_id", subtaskId)
+        .eq("task_id", taskId)
         .maybeSingle();
       if (error) throw error;
       subtaskName = data?.nama_subtugas || "";
     }
   } catch (error) {
     console.error("Gagal memuat informasi timer:", error);
-    showTimerStatus(`Informasi tugas gagal dimuat: ${error.message}`, true);
+    showTimerStatus("Informasi tugas belum dapat dimuat.", true);
   }
 
+  if (isStandaloneBreak) return;
   taskName = taskName || "Tugas fokus";
   subtaskName = subtaskName || "Subtugas fokus";
   parentTaskTitle.textContent = taskName;
   subtaskTitle.textContent = subtaskName;
 }
 
-if (!isStandaloneBreak) {
-  loadTimerContext();
-}
+loadTimerContext();
 
 function updateDisplay() {
   const minutes = Math.floor(timeLeft / 60);
@@ -114,7 +126,9 @@ function updateDisplay() {
 }
 
 function setPauseButton(paused) {
-  pauseIcon.textContent = paused ? "▶" : "⏸";
+  pauseIcon.innerHTML = paused
+    ? '<svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
   pauseLabel.textContent = paused ? "Lanjut" : "Jeda";
 }
 
@@ -144,11 +158,11 @@ window.toggleTimer = () => {
     timerInterval = null;
     isRunning = false;
     setPauseButton(true);
-    progressCircle.style.stroke = "#94a3b8";
+    progressCircle.style.stroke = "var(--line-strong)";
     return;
   }
 
-  progressCircle.style.stroke = "#06b6d4";
+  progressCircle.style.stroke = "var(--accent)";
   startTimer();
 };
 
@@ -191,9 +205,15 @@ window.completeTask = async () => {
   isRunning = false;
 
   try {
+    if (!currentUser) {
+      const session = await window.requireAppSession(timerDb);
+      if (!session) return;
+      currentUser = session.user;
+    }
+
     const { data: updatedSubtask, error: updateError } = await timerDb
       .from("subtasks")
-      .update({ status: "Selesai" })
+      .update({ status: "completed" })
       .eq("subtask_id", subtaskId)
       .eq("task_id", taskId)
       .select("subtask_id")
@@ -264,7 +284,7 @@ window.changeBreakDuration = () => {
   timeLeft = duration * 60;
   totalTime = timeLeft;
   isRunning = true;
-  progressCircle.style.stroke = "#10b981";
+  progressCircle.style.stroke = "var(--learning-teal)";
   clearTimerStatus();
   updateDisplay();
   startTimer();
@@ -272,12 +292,12 @@ window.changeBreakDuration = () => {
 };
 
 if (isStandaloneBreak) {
-  subtaskTitle.textContent = "Waktu Istirahat ☕";
+  subtaskTitle.textContent = "Waktu istirahat";
   parentTaskTitle.textContent = "";
   taskContextLine.hidden = true;
-  timerModeLabel.textContent = "WAKTU ISTIRAHAT";
+  timerModeLabel.textContent = "Waktu istirahat";
   sessionTypeLabel.textContent = "Waktu Istirahat";
-  progressCircle.style.stroke = "#10b981";
+  progressCircle.style.stroke = "var(--learning-teal)";
   breakDurationControls.classList.remove("hidden");
   customBreakDuration.value = String(initialDurationSeconds / 60);
   btnPause.hidden = true;
@@ -288,7 +308,7 @@ if (isStandaloneBreak) {
   btnStopSession.classList.add("hidden");
   completeButton.textContent = "Lewati Istirahat";
 } else {
-  btnBreak.textContent = `☕ Istirahat ${focusBreakDuration} menit berikutnya`;
+  btnBreak.textContent = `Istirahat ${focusBreakDuration} menit berikutnya`;
 }
 
 updateDisplay();

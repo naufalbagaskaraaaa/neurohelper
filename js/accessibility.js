@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", () => {
-
   const style = document.createElement("style");
   style.innerHTML = `
     @import url('https://fonts.cdnfonts.com/css/open-dyslexic');
@@ -7,38 +6,41 @@ document.addEventListener("DOMContentLoaded", () => {
     
     body.dyslexia-level-1,
     body.dyslexia-level-1 * {
-      font-family: 'Open-Dyslexic', 'Comic Sans MS', 'Arial', sans-serif !important;
-      letter-spacing: 0.05em !important;
-      word-spacing: 0.1em !important;
-      line-height: 1.6 !important;
+      font-family: 'Open-Dyslexic', 'Trebuchet MS', 'Arial', sans-serif !important;
+      letter-spacing: 0.04em !important;
+      word-spacing: 0.08em !important;
+      line-height: 1.65 !important;
     }
 
     
     body.dyslexia-level-2,
     body.dyslexia-level-2 * {
       font-family: 'Trebuchet MS', 'Arial', sans-serif !important;
-      letter-spacing: 0.08em !important;
-      word-spacing: 0.15em !important;
+      letter-spacing: 0.06em !important;
+      word-spacing: 0.12em !important;
       line-height: 1.8 !important;
-      text-align: left !important;
     }
 
     
     body.dyslexia-level-3,
     body.dyslexia-level-3 * {
-      font-family: 'Arial', sans-serif !important;
-      letter-spacing: 0.15em !important;
-      word-spacing: 0.3em !important;
-      line-height: 2.2 !important;
+      font-family: 'Trebuchet MS', 'Arial', sans-serif !important;
+      letter-spacing: 0.1em !important;
+      word-spacing: 0.2em !important;
+      line-height: 2 !important;
       font-weight: 500 !important;
       text-align: left !important;
     }
 
-    
     body[class*="dyslexia-level"] h1,
     body[class*="dyslexia-level"] h2,
     body[class*="dyslexia-level"] h3 {
-      letter-spacing: 0.1em !important;
+      letter-spacing: 0.04em !important;
+    }
+
+    body[class*="dyslexia-level"] p,
+    body[class*="dyslexia-level"] li {
+      max-width: 62ch;
     }
   `;
   document.head.appendChild(style);
@@ -49,34 +51,87 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeAccess = document.getElementById("closeAccess");
   const btnDyslexia = document.getElementById("btnDyslexia");
   const btnAdhd = document.getElementById("btnAdhd");
+  const btnReduceMotion = document.getElementById("btnReduceMotion");
   const fabTimer = document.getElementById("fabTimer");
   const normalView = document.getElementById("normalView");
   const adhdView = document.getElementById("adhdView");
   const dyslexiaLevelText = document.getElementById("dyslexiaLevelText");
+  const adhdModeText = document.getElementById("adhdModeText");
+  const reduceMotionText = document.getElementById("reduceMotionText");
   const dyslexiaClasses = [
     "dyslexia-level-1",
     "dyslexia-level-2",
     "dyslexia-level-3",
   ];
-  const levelLabels = [
-    "Default (Mati)",
-    "Level 1 (Font Khusus)",
-    "Level 2 (Spasi Lebar)",
-    "Level 3 (Ekstra Jelas)",
-  ];
+  const levelLabels = ["Mati", "Level 1", "Level 2", "Level 3"];
 
-  fabAccess?.addEventListener("click", () => {
-    accessSidebar.classList.remove("translate-x-full");
+  let previousAccessFocus = null;
+
+  const getAccessFocusable = () =>
+    Array.from(
+      accessSidebar?.querySelectorAll(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ) || [],
+    ).filter((element) => element instanceof HTMLElement && element.offsetParent);
+
+  const openMenu = () => {
+    if (!accessSidebar || !accessOverlay) return;
+    previousAccessFocus = document.activeElement;
+    accessSidebar.removeAttribute("inert");
+    accessSidebar.setAttribute("aria-hidden", "false");
     accessOverlay.classList.remove("hidden");
-  });
-
-  const closeMenu = () => {
-    accessSidebar.classList.add("translate-x-full");
-    accessOverlay.classList.add("hidden");
+    accessOverlay.removeAttribute("hidden");
+    accessOverlay.setAttribute("aria-hidden", "false");
+    void accessSidebar.offsetWidth;
+    accessSidebar.classList.add("is-open");
+    accessOverlay.classList.add("is-open");
+    fabAccess?.setAttribute("aria-expanded", "true");
+    closeAccess?.focus();
   };
 
-  closeAccess?.addEventListener("click", closeMenu);
-  accessOverlay?.addEventListener("click", closeMenu);
+  const closeMenu = (restoreFocus = true) => {
+    if (!accessSidebar || !accessOverlay) return;
+    accessSidebar.classList.remove("is-open");
+    accessOverlay.classList.remove("is-open");
+    accessSidebar.setAttribute("aria-hidden", "true");
+    accessSidebar.setAttribute("inert", "");
+    accessOverlay.classList.add("hidden");
+    accessOverlay.setAttribute("aria-hidden", "true");
+    fabAccess?.setAttribute("aria-expanded", "false");
+    if (restoreFocus && previousAccessFocus instanceof HTMLElement) {
+      previousAccessFocus.focus();
+    }
+  };
+
+  fabAccess?.addEventListener("click", openMenu);
+  closeAccess?.addEventListener("click", () => closeMenu());
+  accessOverlay?.addEventListener("click", () => closeMenu());
+  document.addEventListener("keydown", (event) => {
+    if (!accessSidebar || accessSidebar.getAttribute("aria-hidden") === "true") {
+      return;
+    }
+    if (event.key === "Escape") {
+      closeMenu();
+      return;
+    }
+    if (event.key !== "Tab") return;
+
+    const focusable = getAccessFocusable();
+    if (focusable.length === 0) {
+      event.preventDefault();
+      accessSidebar.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
 
   const setViewVisibility = (element, visible, displayMode) => {
     if (!element) return;
@@ -86,22 +141,31 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const applyAdhdMode = (enabled) => {
     if (normalView && adhdView) {
-      setViewVisibility(normalView, !enabled, "grid");
+      setViewVisibility(normalView, !enabled, "block");
       setViewVisibility(adhdView, enabled, "block");
     }
     if (fabTimer) {
       fabTimer.classList.toggle("hidden", !enabled);
     }
+    document.querySelectorAll("[data-progress-navigation]").forEach((link) => {
+      link.href = `dashboard.html#${enabled ? "adhdProgressSummary" : "progressSummary"}`;
+    });
 
     if (btnAdhd) {
       btnAdhd.setAttribute("aria-pressed", String(enabled));
-      if (enabled) {
-        btnAdhd.classList.add("bg-blue-600", "text-white");
-        btnAdhd.classList.remove("bg-white/10");
-      } else {
-        btnAdhd.classList.remove("bg-blue-600", "text-white");
-        btnAdhd.classList.add("bg-white/10");
-      }
+    }
+    if (adhdModeText) {
+      adhdModeText.textContent = enabled ? "Aktif" : "Mati";
+    }
+  };
+
+  const applyReducedMotion = (enabled) => {
+    document.body.classList.toggle("motion-reduced", enabled);
+    if (btnReduceMotion) {
+      btnReduceMotion.setAttribute("aria-pressed", String(enabled));
+    }
+    if (reduceMotionText) {
+      reduceMotionText.textContent = enabled ? "Aktif" : "Mati";
     }
   };
 
@@ -127,17 +191,16 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshModeDependentPage();
   };
 
+  window.toggleReducedMotion = () => {
+    const enabled = localStorage.getItem("reduceMotion") !== "on";
+    localStorage.setItem("reduceMotion", enabled ? "on" : "off");
+    applyReducedMotion(enabled);
+  };
+
   const applyDyslexiaLevel = (level) => {
     document.body.classList.remove(...dyslexiaClasses);
     if (level > 0) {
       document.body.classList.add(dyslexiaClasses[level - 1]);
-      if (btnDyslexia) {
-        btnDyslexia.classList.add("bg-yellow-500", "text-black");
-        btnDyslexia.classList.remove("bg-white/10");
-      }
-    } else if (btnDyslexia) {
-      btnDyslexia.classList.remove("bg-yellow-500", "text-black");
-      btnDyslexia.classList.add("bg-white/10");
     }
 
     if (btnDyslexia) {
@@ -166,7 +229,9 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.removeItem("dyslexiaLevel");
     localStorage.removeItem("dyslexia");
     localStorage.removeItem("adhdMode");
+    localStorage.removeItem("reduceMotion");
     applyAdhdMode(false);
+    applyReducedMotion(false);
     applyDyslexiaLevel(0);
     refreshModeDependentPage();
     if (typeof window.resetFocusTimer === "function") {
@@ -176,5 +241,6 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   applyAdhdMode(localStorage.getItem("adhdMode") === "on");
+  applyReducedMotion(localStorage.getItem("reduceMotion") === "on");
   applyDyslexiaLevel(getSavedLevel());
 });
