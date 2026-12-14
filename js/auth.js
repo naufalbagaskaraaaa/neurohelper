@@ -1,13 +1,12 @@
-// ==========================================
-// GANTI DENGAN ANON KEY KAMU
-// ==========================================
+
+
+
 const SUPABASE_URL = "https://pnvrlmchkhkymxmpxqac.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable__S5YPgh-lZlC4vN52wPWIQ_965A595u";
 
 const { createClient } = supabase;
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Elemen DOM
 const authForm = document.getElementById("authForm");
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
@@ -16,9 +15,8 @@ const loginModal = document.getElementById("loginModal");
 const btnShowLogin = document.getElementById("btnShowLogin");
 const btnCloseModal = document.getElementById("btnCloseModal");
 
-// ==========================================
-// LOGIKA MODAL (Buka/Tutup)
-// ==========================================
+
+
 btnShowLogin.addEventListener("click", () => {
   loginModal.classList.remove("hidden");
 });
@@ -28,7 +26,6 @@ btnCloseModal.addEventListener("click", () => {
   errorMsg.classList.add("hidden");
 });
 
-// Menutup modal jika klik di luar kotak form
 loginModal.addEventListener("click", (e) => {
   if (e.target === loginModal) {
     loginModal.classList.add("hidden");
@@ -36,9 +33,8 @@ loginModal.addEventListener("click", (e) => {
   }
 });
 
-// ==========================================
-// CEK SESI (Jika sudah login, langsung ke Dashboard)
-// ==========================================
+
+
 async function checkSession() {
   const {
     data: { session },
@@ -49,9 +45,8 @@ async function checkSession() {
 }
 checkSession();
 
-// ==========================================
-// FUNGSI LOGIN
-// ==========================================
+
+
 authForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   errorMsg.classList.add("hidden");
@@ -65,13 +60,12 @@ authForm.addEventListener("submit", async (e) => {
     errorMsg.textContent = error.message;
     errorMsg.classList.remove("hidden");
   } else {
-    window.location.href = "dashboard.html"; // Sukses login
+    window.location.href = "dashboard.html";
   }
 });
 
-// ==========================================
-// FUNGSI DAFTAR (REGISTER)
-// ==========================================
+
+
 document.getElementById("registerBtn").addEventListener("click", async () => {
   errorMsg.classList.add("hidden");
 

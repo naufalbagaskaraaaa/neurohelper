@@ -9,12 +9,12 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
   <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
-    <!-- HEADER (Mirip PDF) -->
+    
     <header
       class="bg-white border-b border-slate-200 px-6 py-3 flex justify-between items-center sticky top-0 z-10"
     >
       <div class="flex items-center gap-4">
-        <!-- Placeholder Logo UNAIR & Kampus Merdeka -->
+        
         <div class="flex items-center gap-2">
           <div
             class="w-10 h-10 bg-blue-800 rounded-full flex items-center justify-center text-white font-bold text-xs"
@@ -48,12 +48,12 @@
       </div>
     </header>
 
-    <!-- MAIN CONTENT -->
+    
     <main
       id="normalView"
       class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 flex-grow w-full"
     >
-      <!-- KOLOM KIRI: TIMELINE -->
+      
       <div class="lg:col-span-2 space-y-4">
         <div class="flex justify-between items-end mb-4">
           <div>
@@ -69,13 +69,13 @@
           <span>Diurutkan berdasarkan deadline</span>
         </div>
 
-        <!-- List Tugas -->
+        
         <div id="taskList" class="space-y-4">
-          <!-- Data dari database akan muncul di sini -->
+          
         </div>
       </div>
 
-      <!-- KOLOM KANAN: CALENDAR -->
+      
       <div class="space-y-4">
         <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
           <div class="flex justify-between items-center mb-4">
@@ -308,9 +308,9 @@
       &copy; 2026 NeuroHelper - Proyek Design Thinking UNAIR
     </footer>
 
-    <!-- Panggil file JS -->
+    
     <script src="js/dashboard.js"></script>
-  <!-- TOMBOL TIMER FOKUS (FAB) -->
+  
   <button
     id="fabTimer"
     onclick="startTimer()"
@@ -333,7 +333,7 @@
     </svg>
   </button>
 
-  <!-- TOMBOL AKSESIBILITAS (FAB) -->
+  
   <button
     id="fabAccess"
     class="fixed bottom-6 right-6 bg-blue-600 text-white p-4 rounded-full shadow-2xl hover:bg-blue-700 hover:scale-105 transition-all z-50 flex items-center justify-center"
@@ -355,13 +355,13 @@
     </svg>
   </button>
 
-  <!-- OVERLAY GELAP (Background saat menu terbuka) -->
+  
   <div
     id="accessOverlay"
     class="fixed inset-0 bg-black/50 hidden z-50 transition-opacity"
   ></div>
 
-  <!-- SIDEBAR MENU AKSESIBILITAS (Geser dari kiri) -->
+  
   <div
     id="accessSidebar"
     class="fixed top-0 right-0 h-full w-80 bg-[#2B3A67] text-white shadow-2xl transform translate-x-full transition-transform duration-300 z-50 flex flex-col"
@@ -435,7 +435,7 @@
       </button>
     </div>
   </div>
-  <!-- Panggil skrip aksesibilitas -->
+  
   <script src="js/accessibility.js"></script>
   <script src="js/user-profile.js"></script>
   </body>

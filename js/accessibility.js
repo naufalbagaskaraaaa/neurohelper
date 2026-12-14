@@ -1,10 +1,10 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // Suntikkan CSS untuk 3 Level Disleksia
+
   const style = document.createElement("style");
   style.innerHTML = `
     @import url('https://fonts.cdnfonts.com/css/open-dyslexic');
 
-    /* LEVEL 1: OpenDyslexic Font + Spasi Normal */
+    
     body.dyslexia-level-1,
     body.dyslexia-level-1 * {
       font-family: 'Open-Dyslexic', 'Comic Sans MS', 'Arial', sans-serif !important;
@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
       line-height: 1.6 !important;
     }
 
-    /* LEVEL 2: Sans-Serif Bersih + Rata Kiri */
+    
     body.dyslexia-level-2,
     body.dyslexia-level-2 * {
       font-family: 'Trebuchet MS', 'Arial', sans-serif !important;
@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
       text-align: left !important;
     }
 
-    /* LEVEL 3: Spasi Ekstra Lebar + Penebalan */
+    
     body.dyslexia-level-3,
     body.dyslexia-level-3 * {
       font-family: 'Arial', sans-serif !important;
@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
       text-align: left !important;
     }
 
-    /* Penyesuaian khusus agar judul/heading tetap rapi di semua level */
+    
     body[class*="dyslexia-level"] h1,
     body[class*="dyslexia-level"] h2,
     body[class*="dyslexia-level"] h3 {
@@ -65,7 +65,6 @@ document.addEventListener("DOMContentLoaded", () => {
     "Level 3 (Ekstra Jelas)",
   ];
 
-  // Buka & Tutup Menu
   fabAccess?.addEventListener("click", () => {
     accessSidebar.classList.remove("translate-x-full");
     accessOverlay.classList.remove("hidden");
@@ -157,14 +156,12 @@ document.addEventListener("DOMContentLoaded", () => {
     return Number.isInteger(level) && level >= 0 && level <= 3 ? level : 0;
   };
 
-  // LOGIKA CYCLE MODE DISLEKSIA (0 -> 1 -> 2 -> 3 -> 0)
   window.cycleDyslexiaMode = () => {
     const currentLevel = (getSavedLevel() + 1) % 4;
     applyDyslexiaLevel(currentLevel);
     localStorage.setItem("dyslexiaLevel", currentLevel);
   };
 
-  // Reset Pengaturan
   window.resetAccessibility = () => {
     localStorage.removeItem("dyslexiaLevel");
     localStorage.removeItem("dyslexia");

@@ -8,7 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-      /* Sedikit animasi untuk modal */
+      
       .modal-enter {
         animation: fadeIn 0.3s ease-out;
       }
@@ -25,13 +25,13 @@
     </style>
   </head>
   <body class="bg-slate-50 font-sans text-slate-800 flex flex-col min-h-screen">
-    <!-- NAVBAR (Sesuai PDF) -->
+    
     <nav class="bg-blue-800 text-white shadow-md sticky top-0 z-40">
       <div
         class="max-w-6xl mx-auto px-6 py-3 flex justify-between items-center"
       >
         <div class="flex items-center gap-3">
-          <!-- Logo Unair (Placeholder) -->
+          
           <div
             class="w-12 h-12 bg-white rounded-full flex items-center justify-center font-bold text-blue-800 text-xs shadow-sm"
           >
@@ -45,7 +45,7 @@
           </div>
         </div>
 
-        <!-- Menu Navigasi -->
+        
         <div class="hidden md:flex gap-6 text-sm font-medium items-center">
           <a href="#" class="hover:text-yellow-300">Beranda</a>
           <a href="#" class="hover:text-yellow-300">Tentang Kami</a>
@@ -60,7 +60,7 @@
       </div>
     </nav>
 
-    <!-- HERO SECTION (Halaman Depan) -->
+    
     <main class="flex-grow">
       <div class="max-w-6xl mx-auto px-6 py-20 text-center">
         <span
@@ -79,7 +79,7 @@
           menjaga fokus, dan memantau progres secara visual.
         </p>
 
-        <!-- Fitur Singkat -->
+        
         <div
           class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto mt-16 text-left"
         >
@@ -110,12 +110,12 @@
       </div>
     </main>
 
-    <!-- FOOTER -->
+    
     <footer class="bg-blue-900 text-blue-200 text-center py-6 text-sm">
       &copy; 2026 NeuroHelper - Proyek Design Thinking Universitas Airlangga
     </footer>
 
-    <!-- MODAL LOGIN (Tersembunyi, muncul saat diklik) -->
+    
     <div
       id="loginModal"
       class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4"
@@ -123,7 +123,7 @@
       <div
         class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden modal-enter relative"
       >
-        <!-- Tombol Close Modal -->
+        
         <button
           id="btnCloseModal"
           class="absolute top-4 right-4 text-white hover:text-red-200 text-xl font-bold z-10"
@@ -186,7 +186,7 @@
       </div>
     </div>
 
-    <!-- TOMBOL TIMER FOKUS (FAB) -->
+    
     <button
       id="fabTimer"
       onclick="window.location.href='dashboard.html'"
@@ -209,7 +209,7 @@
       </svg>
     </button>
 
-    <!-- TOMBOL AKSESIBILITAS (FAB) -->
+    
     <button
       id="fabAccess"
       class="fixed bottom-6 right-6 bg-blue-600 text-white p-4 rounded-full shadow-2xl hover:bg-blue-700 hover:scale-105 transition-all z-50 flex items-center justify-center"
@@ -231,18 +231,18 @@
       </svg>
     </button>
 
-    <!-- OVERLAY GELAP -->
+    
     <div
       id="accessOverlay"
       class="fixed inset-0 bg-black/50 hidden z-50 transition-opacity"
     ></div>
 
-    <!-- SIDEBAR MENU AKSESIBILITAS (Muncul dari Kanan) -->
+    
     <div
       id="accessSidebar"
       class="fixed top-0 right-0 h-full w-80 bg-[#2B3A67] text-white shadow-2xl transform translate-x-full transition-transform duration-300 z-50 flex flex-col"
     >
-      <!-- Header Menu -->
+      
       <div
         class="p-6 border-b border-blue-900/50 flex justify-between items-center"
       >
@@ -255,9 +255,9 @@
         </button>
       </div>
 
-      <!-- List Menu -->
+      
       <div class="p-6 space-y-4 flex-grow overflow-y-auto">
-        <!-- Mode Disleksia -->
+        
         <button
           onclick="cycleDyslexiaMode()"
           id="btnDyslexia"
@@ -284,7 +284,7 @@
           </div>
         </button>
 
-        <!-- Tombol Reset -->
+        
         <button
           onclick="resetAccessibility()"
           class="w-full mt-8 text-sm text-blue-300 hover:text-white underline decoration-blue-300 underline-offset-4"
@@ -294,7 +294,7 @@
       </div>
     </div>
 
-    <!-- Panggil file JS -->
+    
     <script src="js/auth.js"></script>
     <script src="js/accessibility.js"></script>
   </body>
