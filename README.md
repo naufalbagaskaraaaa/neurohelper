@@ -38,7 +38,7 @@ Proyek ini dirancang khusus untuk membantu mahasiswa dengan _Attention Deficit H
 - **UI/UX Design:** Figma.
 - **Hosting:** Vercel.
 
-## 💻 Cara Menjalankan di Lokal
+## Cara Menjalankan di Lokal
 
 1. _Clone_ repositori ini:
    ```bash
